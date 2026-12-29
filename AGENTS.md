@@ -213,6 +213,13 @@ than writing a harness of your own.
   list of clips, a file with chapters, two audio and two subtitle tracks and
   files to find beside it, a stream in three sizes and a dubbed one (serve
   those with `d.serve`).
+* A long scenario is cut into parts, functions given `d` and run by
+  `d.part(_name, ...)`: what fails names its part, and one that raises doesn't
+  stop those after it. A part gets what it needs again from `d`, not from the one
+  before; `needs=_other` is for one that can do nothing if the other raised or
+  gave up waiting, as with no window open.
+* A question of the app's that nobody answers in 10 seconds fails the run and is
+  closed: one that is to be asked is answered in `d.through_modal`.
 * No scenario imports from another: what two of them need is in
   `tests/real_app/support/`, by what it is for (`cells`, `mouse`, `tiles`,
   `editor` for Edit Grid, `parameters_window`, `pictures`, `players`...). Look

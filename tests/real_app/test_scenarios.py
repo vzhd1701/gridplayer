@@ -296,7 +296,12 @@ def _run_once(scenario, out, env=None) -> str | None:
         return None
 
     failure = "\n".join(
-        [f"see {out}", *report["failures"], *report["errors"]]
+        [
+            f"see {out}",
+            *report["failures"],
+            *(f"left out {what}" for what in report["left_out"]),
+            *report["errors"],
+        ]
     ) + _stalls(out)
 
     if report["errors"]:

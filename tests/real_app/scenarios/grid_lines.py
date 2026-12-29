@@ -28,6 +28,8 @@ from tests.real_app.support.mouse import mouse, pointer_shape
 # offscreen screen, 800 by 600, which the line's window is kept inside
 WIDTH, HEIGHT = 700, 300
 PHONE_FITS = 168.75
+# the middles of two rows
+TOP, BOTTOM = HEIGHT // 4, HEIGHT * 3 // 4
 
 
 def _lines_manager(d):
@@ -62,7 +64,26 @@ def scenario(d):
         "side by side, even", lambda: _widths(d) == [350, 350], 0.5, lambda: _widths(d)
     )
 
-    # over the line: the pointer turns, the line shows
+    d.part(_shown_on_hover)
+    d.part(_dragged_and_snapped)
+    d.part(_esc_puts_it_back)
+    d.part(_drag_undone_and_redone)
+    d.part(_double_click_evens_out)
+    d.part(_from_the_menu)
+    d.part(_snapping_off)
+    d.part(_fixed_grid)
+    d.part(_no_lines_in_fit_shapes)
+    d.part(_fill_gaps)
+    d.part(_gone_once_the_pointer_leaves)
+    d.part(_a_sixth_video_fills_the_row)
+    d.part(_link_rows_off)
+    d.part(_link_rows_on)
+    d.part(_link_rows_named_by_the_layout)
+
+
+def _shown_on_hover(d):
+    """Over the line: the pointer turns, the line shows."""
+
     mouse(d, "move", _on_grid(d, 300))
     d.check("no line away from it", pointer_shape() is None and _mark(d) is None)
 
@@ -74,7 +95,10 @@ def scenario(d):
     )
     d.check("the line shown on hover", _mark(d) is not None, _mark(d))
 
-    # dragged: the line shows, the cells go with it, live
+
+def _dragged_and_snapped(d):
+    """Dragged: the line shows, the cells go with it, live."""
+
     mouse(d, "press", _on_grid(d, 348))
     mark = _mark(d)
     d.check(
@@ -126,7 +150,11 @@ def scenario(d):
         [c.video_params.uri.name for c in d.cells] == ["phone.mp4", "square.mp4"],
     )
 
-    # Esc puts it back where it was pressed
+
+def _esc_puts_it_back(d):
+    """Esc puts it back where it was pressed. Needs the line where the drag before
+    left it."""
+
     mouse(d, "move", _on_grid(d, 170))
     mouse(d, "press", _on_grid(d, 170))
     mouse(d, "move", _on_grid(d, 450))
@@ -137,13 +165,20 @@ def scenario(d):
     d.check("let go after Esc: no move", _widths(d)[0] == 169, _widths(d))
     d.check("no pointer left", pointer_shape() is None and _mark(d) is None)
 
-    # the drag undone and done again, the one put back by Esc no change
+
+def _drag_undone_and_redone(d):
+    """The drag undone and done again, the one put back by Esc no change. Needs that
+    drag to be the last change."""
+
     d.act(d.cells[0], "grid.undo")
     d.check("drag undone", _widths(d) == [350, 350], _widths(d))
     d.act(d.cells[0], "grid.redo")
     d.check("drag redone", _widths(d)[0] == 169, _widths(d))
 
-    # a double click evens the lines out
+
+def _double_click_evens_out(d):
+    """A double click evens the lines out. Needs the line where the drag left it."""
+
     mouse(d, "move", _on_grid(d, 169))
     mouse(d, "double", _on_grid(d, 169))
     d.check("double click evens out", _widths(d) == [350, 350], _widths(d))
@@ -156,7 +191,8 @@ def scenario(d):
         not any(c.video_params.is_paused for c in d.cells),
     )
 
-    # from the menu
+
+def _from_the_menu(d):
     cell = d.cells[0]
     d.act(cell, "grid.lines.fit_to_videos")
     d.check_soon(
@@ -168,7 +204,11 @@ def scenario(d):
     d.act(cell, "grid.lines.reset")
     d.check_soon("reset: even", lambda: _widths(d) == [350, 350], lambda: _widths(d))
 
-    # snapping off
+
+def _snapping_off(d):
+    """Needs the lines even."""
+
+    cell = d.cells[0]
     d.act(cell, "grid.lines.snap")
     mouse(d, "move", _on_grid(d, 349))
     mouse(d, "press", _on_grid(d, 349))
@@ -180,8 +220,11 @@ def scenario(d):
     d.act(cell, "grid.lines.reset")
     d.pump(0.3)
 
-    # Fixed Grid: the cells, and the empty one, go with the line at once,
-    # and the pointer finds it where it went
+
+def _fixed_grid(d):
+    """Fixed Grid: the cells, and the empty one, go with the line at once, and the
+    pointer finds it where it went."""
+
     d.managers.grid.apply_grid_config(
         GridState(mode=GridMode.FIXED, rows=1, cols=3, preallocate=True)
     )
@@ -202,7 +245,10 @@ def scenario(d):
     )
     mouse(d, "move", _on_grid(d, 300))
 
-    # Fit Shapes lays the videos out by their shapes: no lines to move
+
+def _no_lines_in_fit_shapes(d):
+    """Fit Shapes lays the videos out by their shapes: no lines to move."""
+
     d.managers.grid.cmd_set_grid_mode(GridMode.AUTO_SHAPES)
     d.pump(0.5)
     mouse(d, "move", _on_grid(d, 300))
@@ -218,7 +264,10 @@ def scenario(d):
         actions[name].adapt()
         d.check(f"{name} hidden in Fit Shapes", actions[name].is_skipped)
 
-    # Fill Gaps: three videos over two, the two with lines of their own
+
+def _fill_gaps(d):
+    """Fill Gaps: three videos over two, the two with lines of their own."""
+
     for name in ("c.mp4", "d.mp4", "e.mp4"):
         shutil.copy(d.media.shapes / "square.mp4", d.out / name)
     d.open(*(d.out / name for name in ("c.mp4", "d.mp4", "e.mp4")))
@@ -236,29 +285,28 @@ def scenario(d):
         lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    top, bottom = HEIGHT // 4, HEIGHT * 3 // 4
-    mouse(d, "move", _on_grid(d, 233, top))
-    mouse(d, "press", _on_grid(d, 233, top))
-    mouse(d, "move", _on_grid(d, 150, top))
-    mouse(d, "release", _on_grid(d, 150, top))
+    mouse(d, "move", _on_grid(d, 233, TOP))
+    mouse(d, "press", _on_grid(d, 233, TOP))
+    mouse(d, "move", _on_grid(d, 150, TOP))
+    mouse(d, "release", _on_grid(d, 150, TOP))
     d.check(
         "a column moved: the short row stays",
         _row_widths(d, True)[0] == 150 and _row_widths(d, False) == [350, 350],
         (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    mouse(d, "move", _on_grid(d, 300, bottom))
-    mouse(d, "move", _on_grid(d, 233, bottom))
+    mouse(d, "move", _on_grid(d, 300, BOTTOM))
+    mouse(d, "move", _on_grid(d, 233, BOTTOM))
     d.check("no column line in the short row", pointer_shape() is None, pointer_shape())
-    mouse(d, "move", _on_grid(d, 351, bottom))
+    mouse(d, "move", _on_grid(d, 351, BOTTOM))
     d.check(
         "the short row's own line",
         pointer_shape() == Qt.CursorShape.SplitHCursor,
         pointer_shape(),
     )
-    mouse(d, "press", _on_grid(d, 351, bottom))
-    mouse(d, "move", _on_grid(d, 250, bottom))
-    mouse(d, "release", _on_grid(d, 250, bottom))
+    mouse(d, "press", _on_grid(d, 351, BOTTOM))
+    mouse(d, "move", _on_grid(d, 250, BOTTOM))
+    mouse(d, "release", _on_grid(d, 250, BOTTOM))
     d.check(
         "its line moved: the columns stay",
         _row_widths(d, False) == [250, 450] and _row_widths(d, True)[0] == 150,
@@ -270,9 +318,13 @@ def scenario(d):
         d.managers.grid.grid_state(),
     )
 
-    # shown on hover, gone once the pointer leaves, and not once turned off
-    mouse(d, "move", _on_grid(d, 300, bottom))
-    mouse(d, "move", _on_grid(d, 251, bottom))
+
+def _gone_once_the_pointer_leaves(d):
+    """Shown on hover, gone once the pointer leaves, and not once turned off. Needs
+    the short row's line where Fill Gaps left it."""
+
+    mouse(d, "move", _on_grid(d, 300, BOTTOM))
+    mouse(d, "move", _on_grid(d, 251, BOTTOM))
     mark = _mark(d)
     d.check("shown on hover", mark is not None and mark.width() == 4, mark)
     QApplication.sendEvent(d.player.windowHandle(), QEvent(QEvent.Type.Leave))
@@ -284,18 +336,22 @@ def scenario(d):
     )
     d.act(d.cells[0], "grid.lines.show")
     # back from elsewhere: Qt drops a move to where the last one was
-    mouse(d, "move", _on_grid(d, 300, bottom))
-    mouse(d, "move", _on_grid(d, 251, bottom))
+    mouse(d, "move", _on_grid(d, 300, BOTTOM))
+    mouse(d, "move", _on_grid(d, 251, BOTTOM))
     d.check("not shown on hover once off", _mark(d) is None, _mark(d))
     d.check(
         "its pointer still",
         pointer_shape() == Qt.CursorShape.SplitHCursor,
         pointer_shape(),
     )
-    mouse(d, "move", _on_grid(d, 300, bottom))
+    mouse(d, "move", _on_grid(d, 300, BOTTOM))
     d.act(d.cells[0], "grid.lines.show")
 
-    # a sixth video fills the row: both rows have the columns
+
+def _a_sixth_video_fills_the_row(d):
+    """A sixth video fills the row: both rows have the columns. Needs the columns as
+    Fill Gaps left them."""
+
     shutil.copy(d.media.shapes / "square.mp4", d.out / "f.mp4")
     d.open(d.out / "f.mp4")
     d.wait_until(lambda: len(d.cells) == 6, "six cells")
@@ -307,9 +363,13 @@ def scenario(d):
         ),
         lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
-    columns = _row_widths(d, True)
 
-    # Link Rows off: nothing moves, until a row's line is moved
+
+def _link_rows_off(d):
+    """Link Rows off: nothing moves, until a row's line is moved. Needs two full
+    rows, in the same columns."""
+
+    columns = _row_widths(d, True)
     d.act(d.cells[0], "grid.link_rows")
     d.check_soon(
         "not linked",
@@ -323,9 +383,9 @@ def scenario(d):
         lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    mouse(d, "move", _on_grid(d, 150, top))
-    mouse(d, "press", _on_grid(d, 150, top))
-    mouse(d, "move", _on_grid(d, 110, top))
+    mouse(d, "move", _on_grid(d, 150, TOP))
+    mouse(d, "press", _on_grid(d, 150, TOP))
+    mouse(d, "move", _on_grid(d, 110, TOP))
     d.check(
         "the top row's line alone",
         _row_widths(d, True)[0] == 110 and _row_widths(d, False) == columns,
@@ -340,13 +400,17 @@ def scenario(d):
     d.shot("4_unlinked")
 
     # back near the bottom row's line: in line with it
-    mouse(d, "move", _on_grid(d, 155, top))
+    mouse(d, "move", _on_grid(d, 155, TOP))
     d.check("snapped in line", _row_widths(d, True) == columns, _row_widths(d, True))
     d.check("says why: aligned", line_word(d) == "Aligned", line_word(d))
-    mouse(d, "move", _on_grid(d, 110, top))
-    mouse(d, "release", _on_grid(d, 110, top))
+    mouse(d, "move", _on_grid(d, 110, TOP))
+    mouse(d, "release", _on_grid(d, 110, TOP))
 
-    # Link Rows on: the rows' lines where they are on average
+
+def _link_rows_on(d):
+    """Link Rows on: the rows' lines where they are on average. Needs the top row's
+    line moved with Link Rows off."""
+
     d.act(d.cells[0], "grid.link_rows")
     d.check_soon(
         "linked",
@@ -367,7 +431,10 @@ def scenario(d):
         lambda: (_row_widths(d, True), _row_widths(d, False)),
     )
 
-    # its name goes by the way the videos are laid out
+
+def _link_rows_named_by_the_layout(d):
+    """Its name goes by the way the videos are laid out."""
+
     link = d.managers.actions.by_id["grid.link_rows"]
     link.adapt()
     d.check("named for rows", link.text() == "Link Rows", link.text())

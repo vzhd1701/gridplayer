@@ -5,6 +5,8 @@ from PyQt6.QtGui import QCursor, QDrag, QMouseEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QScrollArea
 
+from gridplayer.utils.there import there
+
 LEFT = Qt.MouseButton.LeftButton
 NO_KEYS = Qt.KeyboardModifier.NoModifier
 
@@ -123,6 +125,13 @@ def drag_on(d, widget, start: QPoint, end: QPoint, steps=8, release=True) -> Non
     if release:
         mouse_on(d, widget, "release", end)
     d.pump(0.3)
+
+
+def press_key(widget, key, modifiers=NO_KEYS) -> None:
+    """A key pressed and let go of on a widget. One that isn't there is an error:
+    QTest given None ends the run, with no report."""
+
+    QTest.keyClick(there(widget, "There is nothing to press a key on"), key, modifiers)
 
 
 def click(d, widget, at: QPoint | None = None, modifiers=NO_KEYS) -> bool:

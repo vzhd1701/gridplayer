@@ -39,6 +39,10 @@ DEFAULT_SETTINGS = {
     "logging/log_level_mpv": logging.WARNING,
 }
 
+# A question of the app's that nobody answers in this long is closed: it holds the
+# scenario up, and past the time a run is given nothing of it would be told
+UNANSWERED_SEC = 10
+
 
 class Driver:
     def __init__(
@@ -56,6 +60,12 @@ class Driver:
         self.failures: list[str] = []
         self.errors: list[str] = []
         self.not_checked: list[str] = []
+        # the part of a long scenario being run, see `part`
+        self._part: str | None = None
+        # whether something in it wasn't done, and the parts of which that is so,
+        # or that weren't run for one of those
+        self._is_part_undone = False
+        self._parts_undone: set[Callable] = set()
         self._servers: list[LocalHTTPServer] = []
 
     # -- time
@@ -85,6 +95,7 @@ class Driver:
 
         waited, raised = self._until(predicate, timeout)
         if waited is None:
+            self._is_part_undone = True
             self.fail(f"gave up after {timeout}s waiting until {what}{raised}")
             return False
 
@@ -254,6 +265,7 @@ class Driver:
                 try:
                     inspect(window)
                 except Exception:
+                    self._is_part_undone = True
                     self.error(*sys.exc_info())
             window.close()
 
@@ -262,6 +274,35 @@ class Driver:
         # one that does not hold everything has returned already
         self.wait_until(lambda: seen, f"{name} is open", timeout=timeout)
         self._step(f"window {name}", windows=seen)
+
+    def close_unanswered(self) -> None:
+        """From now on, have a question nobody answers fail the run and be closed.
+        One a scenario means to have asked is answered in `through_modal`."""
+
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
+
+        from gridplayer.widgets.messagebox import QCustomMessageBox
+
+        asked, since = None, 0.0
+
+        def look():
+            nonlocal asked, since
+
+            window = QApplication.activeModalWidget()
+            if not isinstance(window, (QCustomMessageBox, QMessageBox)):
+                asked = None
+            elif window is not asked:
+                asked, since = window, time.monotonic()
+            elif time.monotonic() - since >= UNANSWERED_SEC:
+                asked = None
+                self.fail(f"nobody answered {window.windowTitle()!r}: {window.text()}")
+                # one with no Cancel refuses reject()
+                window.done(QDialog.DialogCode.Rejected.value)
+
+        self._unanswered_timer = QTimer()
+        self._unanswered_timer.timeout.connect(look)
+        self._unanswered_timer.start(200)
 
     # -- looking
 
@@ -309,6 +350,43 @@ class Driver:
         self.managers.settings._apply_settings(previous)
 
     # -- judging
+
+    def part(self, run: Callable, *args, needs: Callable | None = None) -> None:
+        """Run a part of a long scenario, a function given this and `args`. What
+        fails in it says so by its name: "[esc puts it back] ...".
+
+        One that raises is an error, and those after it are run all the same, but
+        those that need it: `needs` is the part that has to be done for this one to
+        do anything, as to open the window it is in. It wasn't done if it raised, in
+        a window it opened too, or gave up waiting; a check that failed is no
+        reason to leave the others out. Where it only goes by what one
+        before it left, that is written in its docstring: it may fail for that one,
+        and the first to fail is the one to look at."""
+
+        name = _name_of_part(run)
+
+        if needs in self._parts_undone:
+            self._parts_undone.add(run)
+            self.left_out(f"[{name}], which needs [{_name_of_part(needs)}]")
+            return
+
+        self._part = name
+        self._is_part_undone = False
+        self._step(f"PART {name}")
+        try:
+            run(self, *args)
+        except Exception as e:
+            self._is_part_undone = True
+            self.error(*sys.exc_info())
+            # among the failures as well, which are in the order they came
+            self.fail(f"not done to its end: {type(e).__name__}: {e}")
+        finally:
+            self._part = None
+            if self._is_part_undone:
+                self._parts_undone.add(run)
+
+    def _in_part(self, message: str) -> str:
+        return message if self._part is None else f"[{self._part}] {message}"
 
     def check(self, what: str, ok, detail=None) -> bool:
         """A soft assert: the run goes on, and fails at the end."""
@@ -362,6 +440,7 @@ class Driver:
         self._step(f"LEFT OUT {what}")
 
     def fail(self, message: str) -> None:
+        message = self._in_part(message)
         self.failures.append(message)
         self._step(f"FAILED {message}")
 
@@ -373,14 +452,14 @@ class Driver:
             return
 
         text = "".join(traceback.format_exception(kind, value, tb))
-        self.errors.append(text)
-        self._step(f"ERROR {kind.__name__}: {value}")
+        self.errors.append(self._in_part(text))
+        self._step(self._in_part(f"ERROR {kind.__name__}: {value}"))
 
     def crashed(self, traceback_txt: str) -> None:
         """In place of the window the app says a player's crash in."""
 
-        self.errors.append(traceback_txt)
-        self._step(f"ERROR a player crashed: {traceback_txt}")
+        self.errors.append(self._in_part(traceback_txt))
+        self._step(self._in_part(f"ERROR a player crashed: {traceback_txt}"))
 
     # -- what a run needs from outside
 
@@ -684,6 +763,10 @@ class _LiveDashHandler(QuietHandler):
         super().do_GET()
 
 
+def _name_of_part(run: Callable) -> str:
+    return run.__name__.strip("_").replace("_", " ")
+
+
 def _asked(question) -> tuple[bool, str]:
     """Whether it is so, and what asking raised, which counts as not."""
 
@@ -892,7 +975,9 @@ def start(
     player.resize(1280, 720)
     player.show()
 
-    return Driver(app, player, media, out, may_plugins_fail)
+    driver = Driver(app, player, media, out, may_plugins_fail)
+    driver.close_unanswered()
+    return driver
 
 
 def _need_libmpv_if_asked(driver) -> None:

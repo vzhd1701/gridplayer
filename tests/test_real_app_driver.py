@@ -4,7 +4,11 @@ time goes by."""
 import time
 
 import pytest
+from PyQt6.QtCore import QTimer
+from PyQt6.QtWidgets import QDialog, QMessageBox
 
+from gridplayer.widgets.messagebox import QCustomMessageBox
+from tests.real_app import driver as driver_module
 from tests.real_app.driver import Driver
 
 
@@ -123,3 +127,126 @@ class TestStays:
     def test_an_error_in_asking_fails_it(self, driver):
         assert not driver.stays("it is", lambda: abs(None) < 1, 0.5)
         assert "TypeError" in driver.failures[0]
+
+
+class TestPart:
+    def test_a_failure_in_it_names_it(self, driver):
+        def _esc_puts_it_back(d, where):
+            d.check(f"back at {where}", False)
+
+        driver.part(_esc_puts_it_back, "the edge")
+        driver.check("outside of it", False)
+
+        assert driver.failures == [
+            "[esc puts it back] back at the edge",
+            "outside of it",
+        ]
+
+    def test_one_that_raises_is_an_error_and_the_next_is_run(self, driver):
+        ran = []
+
+        def _broken(_d):
+            raise LookupError("no such cell")
+
+        driver.part(_broken)
+        driver.part(lambda _d: ran.append("next"))
+
+        assert ran == ["next"]
+        (error,) = driver.errors
+        assert error.startswith("[broken] Traceback")
+        assert "LookupError: no such cell" in error
+        assert driver.failures == [
+            "[broken] not done to its end: LookupError: no such cell"
+        ]
+        assert not driver.report()["ok"]
+
+    def test_those_that_need_one_that_raised_are_not_run(self, driver):
+        ran = []
+
+        def _opened(_d):
+            raise LookupError("no editor")
+
+        def _edited(_d):
+            ran.append("edited")
+
+        def _undone(_d):
+            ran.append("undone")
+
+        driver.part(_opened)
+        driver.part(_edited, needs=_opened)
+        driver.part(_undone, needs=_edited)
+
+        assert not ran
+        assert driver.not_checked == [
+            "[edited], which needs [opened]",
+            "[undone], which needs [edited]",
+        ]
+
+    def test_one_that_gave_up_waiting_is_not_done(self, driver):
+        ran = []
+
+        def _opened(d):
+            d.wait_until(lambda: False, "the editor is open", timeout=0.01)
+
+        driver.part(_opened)
+        driver.part(lambda _d: ran.append("edited"), needs=_opened)
+
+        assert not ran
+
+    def test_one_that_raised_in_a_window_it_opened_is_not_done(
+        self, driver, delete_after, monkeypatch
+    ):
+        window = delete_after(QDialog())
+        monkeypatch.setattr(
+            driver, "windows", lambda: [window] if window.isVisible() else []
+        )
+        monkeypatch.setattr(driver, "shot", lambda *_args: None)
+        ran = []
+
+        def _set(d):
+            def edit(_window):
+                raise LookupError("no such field")
+
+            d.through_modal(window.exec, "settings", edit)
+
+        driver.part(_set)
+        driver.part(lambda _d: ran.append("reset"), needs=_set)
+
+        assert not ran
+        assert "LookupError: no such field" in driver.errors[0]
+
+    def test_one_that_only_failed_a_check_is_done(self, driver):
+        ran = []
+
+        def _opened(d):
+            d.check("the title", False)
+
+        driver.part(_opened)
+        driver.part(lambda _d: ran.append("edited"), needs=_opened)
+
+        assert ran == ["edited"]
+
+
+class TestCloseUnanswered:
+    @pytest.fixture
+    def question(self, delete_after):
+        return delete_after(
+            QCustomMessageBox(QMessageBox.Icon.Question, "Arrange", "Arrange tiles?")
+        )
+
+    def test_a_question_nobody_answers_fails_and_is_closed(
+        self, driver, question, monkeypatch
+    ):
+        monkeypatch.setattr(driver_module, "UNANSWERED_SEC", 0.1)
+        driver.close_unanswered()
+
+        question.exec()
+
+        assert driver.failures == ["nobody answered 'Arrange': Arrange tiles?"]
+
+    def test_one_answered_in_time_is_none(self, driver, question):
+        driver.close_unanswered()
+        QTimer.singleShot(300, question.accept)
+
+        assert question.exec() == QDialog.DialogCode.Accepted
+        assert not driver.failures

@@ -38,6 +38,19 @@ def scenario(d):
     d.check("it's live", stream.is_live)
 
     window = open_parameters(d, feature, "jump")
+
+    d.part(_opened_on_a_file, window)
+    d.part(_chapters, window, feature)
+    d.part(_speed, window, feature)
+    d.part(_loop, window, feature)
+    d.part(_a_lists_rows, window, listed)
+    d.part(_a_live_streams_rows, window, stream)
+    d.part(_speed_of_all, window, feature, listed, stream)
+    d.part(_jumps, window, feature)
+    d.part(_a_list_made, window, feature)
+
+
+def _opened_on_a_file(d, window):
     page = window.playback_page
 
     d.check("the Playback tab first", window.tabs.current_index() == 0)
@@ -47,6 +60,11 @@ def scenario(d):
     d.check(
         "its chapters", names == ["Intro", "Part One", "Part Two", "Credits"], names
     )
+
+
+def _chapters(d, window, feature):
+    page = window.playback_page
+    box = page.chapter_box
 
     choose(d, box, choices(box)[2])
     d.wait_until(lambda: feature.chapters.playing == 2, "Part Two playing")
@@ -61,6 +79,11 @@ def scenario(d):
         lambda: box.currentText(),
     )
 
+
+def _speed(d, window, feature):
+    page = window.playback_page
+    params = feature.video_params
+
     for speed in (125, 150, 175):
         slide(page.speed_slider, speed)
     d.check_soon(
@@ -68,11 +91,17 @@ def scenario(d):
         lambda: feature.video_params.rate == 1.75,
         lambda: feature.video_params.rate,
     )
-    params = feature.video_params
     window.undo_button.click()
     d.check_soon(
         "the slider's moves one change", lambda: params.rate == 1.0, lambda: params.rate
     )
+
+
+def _loop(d, window, feature):
+    """Needs Part One playing."""
+
+    page = window.playback_page
+    params = feature.video_params
 
     type_in(d, page.loop_start_box, "0:20")
     type_in(d, page.loop_end_box, "0:40")
@@ -99,6 +128,10 @@ def scenario(d):
         lambda: (params.loop_start, params.loop_end),
     )
 
+
+def _a_lists_rows(d, window, listed):
+    page = window.playback_page
+
     pick_video(d, window, listed)
     d.check_soon("the list's rows", lambda: not page.list_end_box.isHidden())
     d.check_soon(
@@ -116,6 +149,10 @@ def scenario(d):
     window.show_card("source")
     d.pump(0.5)
     d.shot("playback-list-source", window)
+
+
+def _a_live_streams_rows(d, window, stream):
+    page = window.playback_page
 
     pick_video(d, window, stream)
     d.check_soon(
@@ -143,6 +180,10 @@ def scenario(d):
     )
     d.shot("playback-live", window)
 
+
+def _speed_of_all(d, window, feature, listed, stream):
+    page = window.playback_page
+
     pick_all(d, window)
     d.pump(0.5)
     slide(page.speed_slider, 200)
@@ -155,7 +196,12 @@ def scenario(d):
     )
     d.shot("playback-all", window)
 
-    # a jump by the long step, and the next file of its folder
+
+def _jumps(d, window, feature):
+    """A jump by the long step, and the next file of its folder."""
+
+    page = window.playback_page
+
     pick_video(d, window, feature)
     d.pump(0.5)
     d.shot("playback-jumps", window)
@@ -179,8 +225,13 @@ def scenario(d):
     page.file_on.click()
     d.wait_until(lambda: feature.video_params.uri != uri, "the next file")
 
-    # the cell, playing one video, made to play a list of it: asked over the
-    # window
+
+def _a_list_made(d, window, feature):
+    """The cell, playing one video, made to play a list of it: asked over the window.
+    Needs the file picked."""
+
+    page = window.playback_page
+
     def make_it(dialog):
         d.check("asked over the window", dialog.parent() is window)
         dialog.accept()

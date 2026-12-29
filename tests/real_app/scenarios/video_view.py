@@ -33,9 +33,23 @@ def scenario(d):
         lambda: len(d.cells) == 3 and all(c.is_playable for c in d.cells),
         "the videos are open",
     )
-    first, second, third = d.cells
+    window = open_parameters(d, d.cells[0], action="crop.set")
 
-    window = open_parameters(d, first, action="crop.set")
+    d.part(_shape_turn_and_fit, window)
+    d.part(_margins_dragged, window)
+    d.part(_shape_given_to_all, window)
+    d.part(_zoom_and_alignment, window)
+    d.part(_position_dragged, window)
+    d.part(_zoom_given_to_all, window)
+    d.part(_zoom_reset, window)
+    d.part(_view_reset, window)
+
+    window.close()
+
+
+def _shape_turn_and_fit(d, window):
+    first = d.cells[0]
+    params = first.video_params
     page = window.view_page
 
     d.check("at the View card", window.pages.current_index() == 0)
@@ -45,7 +59,6 @@ def scenario(d):
     page.flip_buttons[FLIP_ACROSS].click()
     choose(d, page.view_mode_choice, VideoCellViewMode.FILL)
 
-    params = first.video_params
     d.check_soon(
         "shaped as it plays",
         lambda: (
@@ -55,6 +68,12 @@ def scenario(d):
         params,
     )
     d.shot("view-page", window)
+
+
+def _margins_dragged(d, window):
+    first = d.cells[0]
+    params = first.video_params
+    page = window.view_page
 
     choose(d, page.view_mode_choice, VideoCellViewMode.FIT)
     choose(d, page.crop_box, "custom")
@@ -75,6 +94,13 @@ def scenario(d):
     window.undo_button.click()
     d.check_soon("one change to undo", lambda: params.crop == was, lambda: params.crop)
 
+
+def _shape_given_to_all(d, window):
+    """Needs margins of its own on the first."""
+
+    first, second = d.cells[:2]
+    params = first.video_params
+
     _give_all(d, window, {ASPECT, TURN, CROP})
     d.check(
         "every video shaped as it is",
@@ -87,12 +113,17 @@ def scenario(d):
         [c.video_params for c in d.cells],
     )
 
+
+def _zoom_and_alignment(d, window):
+    first, second, third = d.cells
+    params = first.video_params
+    zoom = window.zoom_page
+
     d.act(first, "view.position.set")
     d.check_soon(
         "Set Position at the Zoom and position card",
         lambda: window.pages.current_index() == 1,
     )
-    zoom = window.zoom_page
 
     slide(zoom.zoom_slider, 200)
     zoom.anchor_buttons[VideoAnchor.TOP_LEFT].click()
@@ -110,7 +141,15 @@ def scenario(d):
     d.shot("zoom-page", window)
     d.shot("zoom-set", first)
 
-    # zoomed in, the cell's box is the handle, over the picture
+
+def _position_dragged(d, window):
+    """Zoomed in, the cell's box is the handle, over the picture. Needs the first
+    zoomed to 200%, its preview open."""
+
+    first = d.cells[0]
+    params = first.video_params
+    zoom = window.zoom_page
+
     preview = zoom.position_preview
     box = _held(preview)
     was = first.video_driver.picture_rect()
@@ -141,6 +180,12 @@ def scenario(d):
         params,
     )
 
+
+def _zoom_given_to_all(d, window):
+    """Needs the first zoomed to 200%, the others not."""
+
+    first, second, third = d.cells
+
     _give_all(d, window, {ZOOM})
     d.check(
         "every video zoomed as it is",
@@ -162,6 +207,13 @@ def scenario(d):
         lambda: [c.video_params.scale for c in d.cells],
     )
 
+
+def _zoom_reset(d, window):
+    """Needs the first two flipped."""
+
+    first, second = d.cells[:2]
+    zoom = window.zoom_page
+
     pick_all(d, window)
     d.pump(0.5)
     zoom.zoom_reset.click()
@@ -174,6 +226,12 @@ def scenario(d):
         ),
         lambda: [c.video_params for c in d.cells],
     )
+
+
+def _view_reset(d, window):
+    """Needs every video picked."""
+
+    first = d.cells[0]
 
     window.show_card("view")
     d.pump(0.5)
@@ -188,8 +246,6 @@ def scenario(d):
         ),
         lambda: [c.video_params for c in d.cells],
     )
-
-    window.close()
 
 
 def _give_all(d, window, groups):

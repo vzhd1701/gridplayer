@@ -76,6 +76,27 @@ def scenario(d):
     lead.seek.to(10_000)
     follow.seek.to(7_000)
 
+    d.part(_lined_up_where_they_are, lead, follow)
+    d.part(_a_step_moves_it_alone, lead, follow, needs=_lined_up_where_they_are)
+    d.part(_waits_before_its_start, lead, follow, needs=_lined_up_where_they_are)
+    d.part(_held_past_its_end, lead, follow, needs=_waits_before_its_start)
+    d.part(_held_at_its_end_not_looped, lead, follow, needs=_waits_before_its_start)
+    d.part(_frame_step, lead, follow, needs=_waits_before_its_start)
+    d.part(_play_lines_it_up_again, lead, follow, needs=_frame_step)
+    d.part(_reloaded_at_its_end, lead, follow, needs=_waits_before_its_start)
+    d.part(
+        _reloaded_with_the_others_back_at_once,
+        lead,
+        follow,
+        needs=_waits_before_its_start,
+    )
+    d.part(_reloaded_while_waiting, lead, follow, needs=_waits_before_its_start)
+    d.part(_seeks_not_by_the_time, lead, follow, needs=_waits_before_its_start)
+    d.part(_in_the_parameters_window, follow, needs=_lined_up_where_they_are)
+    d.part(_cleared, lead, follow)
+
+
+def _lined_up_where_they_are(d, lead, follow):
     d.stays(
         "nothing to clear",
         lambda: not d.managers.actions.by_id["sync.offset.clear_all"].is_enabled,
@@ -101,14 +122,21 @@ def scenario(d):
     d.pump(0.3)
     d.shot("offset-on-the-bar", follow)
 
-    # a step moves it alone
+
+def _a_step_moves_it_alone(d, lead, follow):
+    """A step moves it alone. Needs the offset, both paused where they were lined up."""
+
     d.act(follow, "sync.offset.forward.100_ms")
     d.wait_until(lambda: abs(follow.time - 7100) < 60, "moved by the step")
     d.check("the other stays", abs(lead.time - 10_000) < 60, lead.time)
     d.act(follow, "sync.offset.back.100_ms")
     d.check("back to -0:03", follow.sync.offset == -3000, follow.sync.offset)
 
-    # sought before its start: it waits, then starts on time
+
+def _waits_before_its_start(d, lead, follow):
+    """Sought before its start: it waits, then starts on time. Needs the offset, both
+    paused."""
+
     lead.play_pause()
     d.wait_until(lambda: not lead.video_params.is_paused, "playing")
     lead.manual_seek("seek.to", 1000)
@@ -123,7 +151,10 @@ def scenario(d):
     d.check("started at its start", follow.time < 700, follow.time)
     _in_step(d, lead, follow, "in step once started")
 
-    # past its end: held on its last frame
+
+def _held_past_its_end(d, lead, follow):
+    """Past its end: held on its last frame. Needs the offset, both playing."""
+
     lead.manual_seek("seek.to", 40_000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.pump(1.5)
@@ -144,7 +175,11 @@ def scenario(d):
     )
     _in_step(d, lead, follow, "in step back in")
 
-    # played to its end as the other plays on: held there, not looped
+
+def _held_at_its_end_not_looped(d, lead, follow):
+    """Played to its end as the other plays on: held there, not looped. Needs the
+    offset, both playing."""
+
     lead.manual_seek("seek.to", 21_500)
     d.wait_until(
         lambda: follow.sync.hold == SyncHold.ENDED,
@@ -163,7 +198,10 @@ def scenario(d):
         "back in after its end, playing",
     )
 
-    # a frame step
+
+def _frame_step(d, lead, follow):
+    """A frame step. Needs the offset, both playing."""
+
     d.act(lead, "seek.next_frame")
     d.pump(0.5)
     d.act(lead, "seek.next_frame")
@@ -174,7 +212,11 @@ def scenario(d):
     d.pump(1.0)
     d.check("a step followed", abs(_gap(lead, follow)) < 300, _gap(lead, follow))
 
-    # put elsewhere alone, then played: lined up again
+
+def _play_lines_it_up_again(d, lead, follow):
+    """Put elsewhere alone, then played: lined up again. Needs the offset, both
+    paused."""
+
     follow.seek.to(15_000)
     d.pump(1.0)
     lead.play_pause()
@@ -184,8 +226,11 @@ def scenario(d):
     )
     _in_step(d, lead, follow, "Play lined it up")
 
-    # loaded again while held at its end, 0.25 s before it: still held, back
-    # in with the others
+
+def _reloaded_at_its_end(d, lead, follow):
+    """Loaded again while held at its end, 0.25 s before it: still held, back in with
+    the others. Needs the offset, both playing."""
+
     lead.manual_seek("seek.to", 40_000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.act(follow, "video.reload")
@@ -203,8 +248,11 @@ def scenario(d):
         "back in after the reload, playing",
     )
 
-    # the same with the others back at once, its pause still on its way: a few
-    # times, as it is a matter of milliseconds
+
+def _reloaded_with_the_others_back_at_once(d, lead, follow):
+    """The same with the others back at once, its pause still on its way: a few
+    times, as it is a matter of milliseconds. Needs the offset, both playing."""
+
     for turn in range(1, 5):
         lead.manual_seek("seek.to", 40_000)
         d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held once more")
@@ -217,8 +265,11 @@ def scenario(d):
             lambda: d.state(follow),
         )
 
-    # loaded again while waiting, the others paused: still waiting, and
-    # starting with them
+
+def _reloaded_while_waiting(d, lead, follow):
+    """Loaded again while waiting, the others paused: still waiting, and starting
+    with them. Needs the offset, both playing."""
+
     lead.manual_seek("seek.to", 0)
     d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
     lead.play_pause()
@@ -240,7 +291,11 @@ def scenario(d):
     )
     _in_step(d, lead, follow, "in step after the reload")
 
-    # seeks no longer by the time: nothing held, Play and Pause for all again
+
+def _seeks_not_by_the_time(d, lead, follow):
+    """Seeks no longer by the time: nothing held, Play and Pause for all again. Needs
+    the offset, both playing."""
+
     lead.manual_seek("seek.to", 40_000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.act(lead, "sync.seek.off")
@@ -254,7 +309,10 @@ def scenario(d):
         "lined up again",
     )
 
-    # the Parameters window
+
+def _in_the_parameters_window(d, follow):
+    """The Parameters window. Needs the offset."""
+
     window = open_parameters(d, follow, "jump")
     page = window.playback_page
     d.check(
@@ -268,6 +326,8 @@ def scenario(d):
     )
     window.close()
 
+
+def _cleared(d, lead, follow):
     d.act(lead, "sync.offset.clear_all")
     d.check("cleared", not any(cell.sync.offset for cell in d.cells))
     d.check("off its bar", follow.overlay.offset_tag.text == "")

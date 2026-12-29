@@ -42,15 +42,21 @@ def _told(block) -> dict:
     }
 
 
+def _missing() -> frozenset[str]:
+    """The effects this player can't do."""
+
+    if not is_mpv_driver():
+        return frozenset()
+    return unavailable_effects(abilities.known())
+
+
 def scenario(d):
     d.open(d.media.feature)
     d.wait_until(lambda: d.cells and d.cells[0].is_playable, "the video is open")
     (block,) = d.cells
     d.wait_until(lambda: len(block.audio.tracks) == 2, "its sound")
-    is_mpv = is_mpv_driver()
-    missing = unavailable_effects(abilities.known()) if is_mpv else frozenset()
 
-    if not is_mpv:
+    if not is_mpv_driver():
         d.check(
             "VLC's three filters in from the start",
             _told(block)["audio-filter"] == CHAIN,
@@ -58,6 +64,18 @@ def scenario(d):
         )
 
     window = open_parameters(d, block, "audio_effects")
+
+    d.part(_chosen_in_the_window, window, block)
+    d.part(_a_band_moved, window, block)
+    d.part(_kept_on_a_reload, block)
+    d.part(_reset, window, block)
+    d.part(_from_the_menu, block)
+    d.part(_custom_opens_the_window_on_its_bands, window, block)
+
+
+def _chosen_in_the_window(d, window, block):
+    is_mpv = is_mpv_driver()
+    missing = _missing()
     page = window.audio_page
 
     d.check(
@@ -103,6 +121,13 @@ def scenario(d):
             _told(block),
         )
 
+
+def _a_band_moved(d, window, block):
+    """Needs Rock chosen."""
+
+    is_mpv = is_mpv_driver()
+    page = window.audio_page
+
     started = block.time
     slider = equalizer_slider(page, "eq_band_0")
     for steps in range(80, -1, -10):
@@ -131,6 +156,12 @@ def scenario(d):
         lambda: block.video_params.audio_effects,
     )
 
+
+def _kept_on_a_reload(d, block):
+    """Needs Rock chosen."""
+
+    is_mpv = is_mpv_driver()
+
     d.act(block, "video.reload")
     d.pump(1.0)
     d.wait_until(lambda: block.is_playable, "loaded again")
@@ -142,6 +173,10 @@ def scenario(d):
             lambda: (_told(block)["equalizer-bands"] or "").startswith("8.0 4.8"),
             "VLC's bands again",
         )
+
+
+def _reset(d, window, block):
+    is_mpv = is_mpv_driver()
 
     reset = window.card_resets["audio_effects"]
     d.wait_until(reset.isEnabled, "the card's reset")
@@ -164,7 +199,13 @@ def scenario(d):
             _told(block),
         )
 
-    # and from the menu, ticked there
+
+def _from_the_menu(d, block):
+    """Set from the menu, ticked there."""
+
+    is_mpv = is_mpv_driver()
+    missing = _missing()
+
     night_action = d.managers.actions.by_id["audio.night_mode"]
     d.check(
         "Night Mode greyed out where the player can't",
@@ -194,7 +235,10 @@ def scenario(d):
             "VLC's bands as Pop's",
         )
 
-    # its own bands: the menu's Custom ticked, which opens the window on them
+
+def _custom_opens_the_window_on_its_bands(d, window, block):
+    """Its own bands: the menu's Custom ticked, which opens the window on them."""
+
     window.close()
     d.pump(0.3)
     block.audio.set_effects(block.video_params.audio_effects.with_band(0, 3))

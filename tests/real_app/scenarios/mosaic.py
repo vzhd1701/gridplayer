@@ -96,6 +96,17 @@ def _held_and_let_go(d, name, start, end, label):
 def scenario(d):
     keep_videos_from_dragging()
     open_as_tiles(d, mode="grid.mode.mosaic")
+
+    d.part(_chosen_from_the_menu)
+    d.part(_only_the_lock_on_a_video)
+    d.part(_moved_by_its_middle)
+    d.part(_pulled_to_the_edge)
+    d.part(_sized_by_its_edge)
+    d.part(_window_resized)
+    d.part(_window_resized_with_a_lock)
+
+
+def _chosen_from_the_menu(d):
     grid = d.managers.grid
     d.check("Mosaic", grid.is_mode(GridMode.MOSAIC))
 
@@ -132,7 +143,10 @@ def scenario(d):
     d.check("none over another", not overlapping(tile_rects(d)), tile_rects(d))
     d.shot("0_arranged")
 
-    # each video's own buttons: only its lock
+
+def _only_the_lock_on_a_video(d):
+    """Each video's own buttons: only its lock."""
+
     overlay = d.cells[0].overlay
     d.check(
         "only the lock on the video",
@@ -146,8 +160,11 @@ def scenario(d):
         ),
     )
 
-    # a, by its middle, toward the bottom right corner: with Pull to Edge
-    # off, it lands where it is let go of
+
+def _moved_by_its_middle(d):
+    """A, by its middle, toward the bottom right corner: with Pull to Edge off, it
+    lands where it is let go of."""
+
     d.act(d.cells[0], "tiles.pull.off")
     d.check("Pull to Edge off", d.ask("tiles.is_pull", TilePull.OFF))
     a = tile_rects(d)["a.mp4"]
@@ -158,8 +175,11 @@ def scenario(d):
     d.act(d.cells[0], "grid.undo")
     d.wait_until(lambda: _in_place(d), "undone, all in their places")
 
-    # with Pull to Edge on, let go of near the window's left edge, it lands
-    # against it, as big as it was; with Alt held, where it is let go
+
+def _pulled_to_the_edge(d):
+    """With Pull to Edge on, let go of near the window's left edge, it lands against
+    it, as big as it was; with Alt held, where it is let go."""
+
     d.act(d.cells[0], "tiles.pull.near")
     a = tile_rects(d)["a.mp4"]
     start = tile_point(d, a.center_x, a.center_y)
@@ -193,10 +213,12 @@ def scenario(d):
     d.check("let go with Alt: where it was let go", abs(free.left - 40) < 2, free)
     d.act(d.cells[0], "grid.undo")
     d.wait_until(lambda: _in_place(d), "undone, all in their places")
-    moved = tile_rects(d)
 
-    # b made bigger by its left edge
-    b = moved["b.mp4"]
+
+def _sized_by_its_edge(d):
+    """B made bigger by its left edge."""
+
+    b = tile_rects(d)["b.mp4"]
     edge = tile_point(d, b.left + 1, b.center_y)
     before, sized = _held_and_let_go(d, "b.mp4", edge, edge - QPoint(120, 0), "2_sized")
     d.check("b bigger", _area(sized["b.mp4"]) > 1.2 * _area(b), (b, sized["b.mp4"]))
@@ -210,7 +232,11 @@ def scenario(d):
     )
     d.check_soon("undone: not locked", lambda: not _is_locked(d, "b.mp4"))
 
-    # the window made narrower: arranged for it at once, not once done
+
+def _window_resized(d):
+    """The window made narrower: arranged for it at once, not once done."""
+
+    grid = d.managers.grid
     d.player.resize(WIDTH - 150, HEIGHT)
     d.pump(0.05)
     rects = tile_rects(d)
@@ -228,8 +254,12 @@ def scenario(d):
     )
     d.shot("3_resized")
 
-    # b sized again, so locked, and the window made narrower, then wider:
-    # the others around it, none over another, all in the window
+
+def _window_resized_with_a_lock(d):
+    """B sized again, so locked, and the window made narrower, then wider: the others
+    around it, none over another, all in the window."""
+
+    grid = d.managers.grid
     d.player.resize(WIDTH, HEIGHT)
     d.pump(0.5)
     b = tile_rects(d)["b.mp4"]
