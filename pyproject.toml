@@ -67,7 +67,8 @@ dev = [
     "pytest-mock",
     "pytest-xdist",
     "ruff",
-    "rumdl",
+    # none ready made for Windows on ARM, where building it takes 12 minutes
+    "rumdl; sys_platform != 'win32' or platform_machine != 'ARM64'",
     "ty==1.5.0",
 ]
 

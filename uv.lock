@@ -643,7 +643,7 @@ dev = [
     { name = "pytest-mock" },
     { name = "pytest-xdist" },
     { name = "ruff" },
-    { name = "rumdl" },
+    { name = "rumdl", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
     { name = "ty" },
 ]
 
@@ -675,7 +675,7 @@ dev = [
     { name = "pytest-mock" },
     { name = "pytest-xdist" },
     { name = "ruff" },
-    { name = "rumdl" },
+    { name = "rumdl", marker = "platform_machine != 'ARM64' or sys_platform != 'win32'" },
     { name = "ty", specifier = "==1.5.0" },
 ]
 
