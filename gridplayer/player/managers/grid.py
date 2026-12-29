@@ -517,6 +517,9 @@ class GridManager(ManagerBase):
         if not self._ctx.video_blocks and not self._kind.shows_empty_cells():
             return None
 
+        # told to be laid out again, it has no area until it is
+        self._grid.activate()
+
         cols, rows = self.grid_dimensions
         area = self._grid.geometry()
         if (cols <= 1 and rows <= 1) or area.isEmpty():

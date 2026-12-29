@@ -465,6 +465,16 @@ def test_no_lines_to_move_in_fit_shapes():
     window.close()
 
 
+def test_the_lines_are_there_before_the_grid_is_laid_out_again():
+    window, grid, _cells = _two_cells_grid((9 / 16, 16 / 9))
+
+    grid._grid.invalidate()
+
+    assert grid.grid_lines().line_at(800, 300, 4) is not None
+
+    window.close()
+
+
 def test_unlinked_rows_move_their_lines_alone():
     window, grid, cells = _two_cells_grid((16 / 9,) * 4, width=1000)
 
