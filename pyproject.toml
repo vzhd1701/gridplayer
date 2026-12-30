@@ -127,10 +127,12 @@ select = [
     "RSE",  # flake8-raise
     "RUF",  # ruff
     #"S",    # flake8-bandit
+    "S101", # an assert in the app: there() says what is missing, and raises
     ##"SIM",  # flake8-simpify
     ##"SLF",  # flake8-self
     "SLOT", # flake8-slots
     "T100", # flake8-debugger
+    "TC004", # imported for types only and used as the app runs: fails up to 3.13
     "TID",  # flake8-tidy-imports
     "TRY",  # tryceratops
     "UP",   # pyupgrade
@@ -148,7 +150,7 @@ ignore = [
 
 [tool.ruff.lint.extend-per-file-ignores]
 "__main__.py" = ["E402"]
-"tests/*" = ["ANN"]
+"tests/*" = ["ANN", "S101"]
 "tests/real_app/bench/*" = ["PTH", "PERF"]
 
 [tool.ty.environment]

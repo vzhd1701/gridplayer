@@ -933,7 +933,7 @@ class VideoParametersWindow(QWidget):
 
         # those this MPV can't have greyed out, as in the menu
         model = self.deinterlace_mode_box.model()
-        assert isinstance(model, QStandardItemModel)
+        assert isinstance(model, QStandardItemModel)  # noqa: S101 - a combo box's own
         for index, mode in enumerate(names):
             item = there(model.item(index), "The list has no such choice")
             item.setEnabled(mode not in state.unavailable_modes)

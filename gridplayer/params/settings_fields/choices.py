@@ -542,7 +542,7 @@ def unavailable_deinterlace_modes() -> dict:
     if known is None:
         return {}
 
-    #: why a choice is greyed out: the MPV library in use can't do it
+    #: why a setting is greyed out: the MPV library in use can't do it
     reason = translate("SettingsDialog", "Not available in this MPV")
 
     return dict.fromkeys(unavailable_modes(known), reason)

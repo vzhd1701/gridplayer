@@ -135,7 +135,7 @@ class ReasonComboBox(QComboBox):
         """Value -> why it can't be picked."""
 
         model = self.model()
-        assert isinstance(model, QStandardItemModel)
+        assert isinstance(model, QStandardItemModel)  # noqa: S101 - a combo box's own
 
         for value, reason in reasons.items():
             at = self.findData(value)

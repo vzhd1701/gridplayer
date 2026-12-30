@@ -1,7 +1,7 @@
 # The app's layers, top to bottom: a module may import from its own layer and
 # those under it. "|" parts a layer into siblings that may not import each
 # other, ":" into ones that may. Run with `uv run lint-imports`. None is let
-# off (no ignored_imports): one that goes against them has its code moved.
+# off (no ignore_imports): one that goes against them has its code moved.
 
 [tool.importlinter]
 root_package = "gridplayer"
@@ -38,8 +38,21 @@ layers = [
     "gridplayer.version",
 ]
 
-# The packages of utils, which has no circle of them: a new one goes in here,
-# and so does a new module beside them.
+# The packages of utils, which has no circle of them: what two of them need goes
+# in one under both. A new one goes in here, and so does a new module beside
+# them, which is only for helpers for anything.
+#
+#   system        what each system (Windows, Linux, macOS) does its own way
+#   theme         the app's colours: light and dark, behind videos, on title bars
+#   errors        what went wrong, and how it is told
+#   media_lists   what a cell plays next: lists, links to lists, folders
+#   video         the one video playing: its bookmarks, subtitles, pictures, errors
+#   net           the network settings, cookies, reaching out
+#   ytdlp         which yt-dlp is used, its updates, what it needs
+#   players       finding VLC and MPV, and what libVLC is given
+#   url_resolve   links, and what they play
+#   stream_proxy  the stream proxy
+#   layout        the grid
 [[tool.importlinter.contracts]]
 id = "utils"
 name = "The packages of utils, from the most particular down to helpers for anything"

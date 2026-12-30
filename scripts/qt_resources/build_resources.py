@@ -71,6 +71,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Build qt_resources.")
     parser.add_argument("resources_dir", help="source resources dir", type=Path)
     parser.add_argument("build_dir", help="destination build dir", type=Path)
+    parser.add_argument(
+        "--no-translations",
+        help="leave out what lrelease makes",
+        action="store_true",
+    )
 
     args = parser.parse_args()
 
@@ -134,6 +139,9 @@ if __name__ == "__main__":
 
                 if theme == "dark":
                     make_dark(f_dst)
+
+    if args.no_translations:
+        translations = []
 
     for f_path, f_name in translations:
         dst_path = Path("translations") / f"{f_path.stem}.qm"
