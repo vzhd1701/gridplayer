@@ -114,7 +114,8 @@ jobs:
       - name: Run tests
         run: uv run --locked pytest
 
-  # the real app driven through its menus, see tests/real_app
+  # the real app driven through its menus, see tests/real_app. The folder is
+  # named for the unit tests not to be loaded as well: 3 min of it on a Mac
   real-app:
     strategy:
       fail-fast: false
@@ -149,7 +150,7 @@ jobs:
         # and the 15 slowest runs, to see where a job's time went. On trial,
         # three failures are enough to say it's not there yet
         run: >-
-          uv run --locked pytest -m real_app --basetemp=build/real-app
+          uv run --locked pytest tests/real_app -m real_app --basetemp=build/real-app
           --durations=15 ${{ matrix.trial && '--maxfail=3' || '' }}
 
       # each run's report.json, app.log and screenshots
@@ -201,7 +202,7 @@ jobs:
 
       - name: Run the real app on MPV
         run: >-
-          uv run --locked pytest -m real_app -k mpv --basetemp=build/real-app
+          uv run --locked pytest tests/real_app -m real_app -k mpv --basetemp=build/real-app
           --durations=15 ${{ matrix.trial && '--maxfail=3' || '' }}
 
       - name: Keep what the runs left
@@ -306,7 +307,7 @@ jobs:
       # on trial, three failures are enough to say it's not there yet
       - name: Run the real app
         run: >-
-          uv run --locked pytest -m real_app --basetemp=build/real-app
+          uv run --locked pytest tests/real_app -m real_app --basetemp=build/real-app
           -k "${{ matrix.select }}" --durations=15 ${{ matrix.workers }}
           ${{ matrix.trial && '--maxfail=3' || '' }}
 

@@ -74,7 +74,7 @@ generate-resources:
     ./scripts/qt_resources/build_resources.sh
 
 test-real-app:
-    uv run pytest -m real_app
+    uv run pytest tests/real_app -m real_app
 
 # docs/wiring, the maps of what the managers connect and filter, and of
 # their commands
