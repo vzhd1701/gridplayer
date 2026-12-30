@@ -73,6 +73,10 @@ From `docs/archive/MPV_PLAN.md` 11.4 (2026-11-15).
     Hardware VLC's (macOS adjusts through CoreImage, `ci_filters`; the app puts a filter on the CPU in front,
     as on Windows and Linux), and MPV Copy and Shared with an effect on, its shader on a real GPU. On screen and
     in the app's screenshots alike.
+  - The arm64 package's VLC with a list of its plugins (2026-12-30), made as the package is built
+    (`scripts/macos/make_vlc_plugin_list.sh`), as VideoLAN's arm64 VLC comes without: made on GitHub's arm64 runner
+    for the scenarios, not seen in a package yet. `plugins.dat` is to be in its `plugins` folder, and the first video
+    to open at once: without the list each start of VLC took 1.3 s there, 0.02 s with it on the Intel runner.
   - The overlay over Hardware VLC (2026-12, `docs/findings/OVERLAY.md`), seen only on the macOS VM: its fade, and
     16 overlays put away at once without a stall. On that VM, VLC Hardware (always one process on macOS)
     sometimes hangs on Next while letting go of the old video; whether a real Mac does too.

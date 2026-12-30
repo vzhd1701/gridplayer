@@ -38,7 +38,8 @@ KNOWN_BUGS = {
 # scenarios a slow runner fails now and then, tried up to FLAKY_TRIES times
 # when one of its checks or waits fails, whatever the driver. Not when the app
 # raised or hung, which is a bug wherever it's seen; a pass on a later try is
-# a warning
+# a warning. One comes off the list after 10 CI runs in a row with no such warning
+# of it, the runs that failed not counted
 FLAKY = {
     "cookies": "waits too short for its sound on the Windows runner (mpv_sw)",
     "pictures": "a clip opens after the wait on the Linux runner (mpv_sw)",

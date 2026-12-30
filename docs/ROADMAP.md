@@ -87,6 +87,22 @@ Left for when its area is worked on, by the review's numbers:
 - **Which track shows:** the player picks the subtitle and audio tracks as it loads, and the cell puts it right after. Most bugs
   of the site subtitles came from two places deciding. The cell alone should, when subtitles or audio tracks are next worked on.
 
+## Tests
+
+Left by the rework of the test suite (2026-12-28 to 2026-12-30). None is a job of its own but the first two, should
+they be seen again:
+
+- **Not explained:** the scenario `audio_effects` failed once on GitHub's Intel Mac, on VLC (2026-12-29). Levelling, Night
+  Mode and Rock were chosen one right after the other, and Night Mode was never set. Not once in 69 tries on Windows and
+  74 on a Mac of ours.
+- **Not explained:** a worker crashed in `test_theme::test_apply_theme_sets_app_palette` (heap corruption, 0xc0000374),
+  once for sure and maybe once more, in about 45 full runs on Windows. Not brought back by a theme change after every file,
+  nor by an overloaded machine.
+- 29 scenarios have a `scenario()` of over 60 lines: cut one into parts (`d.part`) when next working on it.
+- Fixed waits before a screenshot: wait for what it is to show.
+- GitHub is short of arm64 Macs now and then, and cancels a job it has no machine for in 15 minutes. If that goes on, one
+  job for both the unit tests and the scenarios, so that a push asks for one Mac.
+
 ## Plugins
 
 The app's own are plugins since 2026-12-24: SponsorBlock and opening copied links (`gridplayer/plugins/`, `plugin_api.py`).

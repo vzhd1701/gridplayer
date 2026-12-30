@@ -164,6 +164,12 @@ with a leading `_` is its manager's own.
 up to three files named on the command line run without workers. `-n 0` runs
 everything in one process, in order.
 
+* One behaviour a test, named for it, so that it reads on its own: what the app
+  does, not how. Only what is outside the app is stood in for. A scenario may
+  check several things on its way.
+* No check is dropped or weakened while a test is reworked: one that looks
+  needless or wrong is told to the user. Break the app on purpose, and see the
+  reworked test fail as the old one did.
 * A test may count on nothing left by one before it: the files run in any
   order. What it changes of the one `QApplication` (theme, names, keys held) is
   put back after it (`_app_as_it_was`, `tests/conftest.py`: something new
