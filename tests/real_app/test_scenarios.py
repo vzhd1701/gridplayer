@@ -47,8 +47,9 @@ FLAKY = {
     "short_loops": "grabs miss the clip's last frame on every pass on the Mac"
     " runner (mpv_sw)",
     "site_subtitles": "subtitles show after the wait on the Mac runner",
-    "video_parameters_playback": "the app stands still for 20 s as the stream"
-    " starts resolving, on the Windows runners (VLC); cause not found yet",
+    "video_parameters_playback": "the app stood still for 20 s as the stream"
+    " started resolving, on the Windows runners (VLC); fixed in ab1435d6, on"
+    " watch",
     "ytdlp_update": "its dialog opens after the wait on the Mac runner",
 }
 FLAKY_TRIES = 3

@@ -173,6 +173,7 @@ jobs:
     name: real-app-mpv (${{ matrix.os }}, ${{ matrix.driver }}${{ matrix.trial && ', trial' || '' }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.trial == true }}
+    timeout-minutes: 60
     env:
       UV_PYTHON: "3.14"
       REAL_APP_MPV_DRIVERS: ${{ matrix.driver }}
