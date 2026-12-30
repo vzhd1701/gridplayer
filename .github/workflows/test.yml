@@ -52,11 +52,12 @@ jobs:
           - { os: ubuntu-latest, python-version: "3.11" }
           - { os: ubuntu-latest, python-version: "3.14" }
           - { os: ubuntu-latest, python-version: "3.15" }
-          # what is only true on the other two shows there. macOS on Intel:
-          # GitHub often has no arm64 Mac to give, and a job left waiting
-          # 15 min is cancelled
+          # what is only true on the other two shows there. macOS on arm64,
+          # one job of it, the real app's on Intel (see real-app-desktop):
+          # GitHub is short of both at times, and a job left waiting 15 min
+          # is cancelled
           - { os: windows-latest, python-version: "3.14" }
-          - { os: macos-15-intel, python-version: "3.14" }
+          - { os: macos-15, python-version: "3.14" }
           # arm64, as the Windows and Linux packages are built for it too
           - { os: windows-11-arm, python-version: "3.14" }
           - { os: ubuntu-24.04-arm, python-version: "3.14" }
@@ -214,9 +215,9 @@ jobs:
 
   # Every scenario on Windows and macOS. Windows's VLC ones and MPV ones side
   # by side, as on Linux; macOS's on one Intel runner: an arm64 one was most
-  # often not to be had, and the job cancelled after 15 min of waiting
-  # (2026-11-18, -19). A system new here goes in with trial: true, which
-  # holds no release up, until it has passed
+  # often not to be had (2026-11-18, -19), and looked slower at these, with 3
+  # CPUs. A system new here goes in with trial: true, which holds no release
+  # up, until it has passed
   real-app-desktop:
     strategy:
       fail-fast: false
