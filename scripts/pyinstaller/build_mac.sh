@@ -168,6 +168,8 @@ if [ ! -d "$VLC_EMBED_SRC" ]; then
     hdiutil detach "/Volumes/VLC media player"
 fi
 
+scripts/macos/make_vlc_plugin_list.sh "$VLC_EMBED_SRC"
+
 rm -rf "$DIST_DIR/$APP_NAME.app/Contents/MacOS/libVLC"
 cp -a "$VLC_EMBED_SRC" "$DIST_DIR/$APP_NAME.app/Contents/MacOS/libVLC"
 

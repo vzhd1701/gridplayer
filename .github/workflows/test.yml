@@ -295,6 +295,7 @@ jobs:
           BUILD_MACOS_ARCH: ${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}
         run: |
           brew install --cask vlc
+          scripts/macos/make_vlc_plugin_list.sh /Applications/VLC.app/Contents/MacOS
           . scripts/macos/ffmpeg_pins.sh
           mkdir -p build/ffmpeg
           curl -fsSL -o build/ffmpeg.zip "$FFMPEG_URL"
