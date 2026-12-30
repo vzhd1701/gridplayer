@@ -1211,6 +1211,7 @@ def test_paused_soon(is_paused, on_its_way, wanted, soon):
 def test_meant_to_play(is_held, is_paused_after, is_paused, meant):
     block = SimpleNamespace(
         has_video=True,
+        is_error=False,
         video_params=SimpleNamespace(is_paused=is_paused),
         sync=SimpleNamespace(is_held=is_held, is_paused_after=is_paused_after),
     )

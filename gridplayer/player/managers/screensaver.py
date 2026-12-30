@@ -26,6 +26,12 @@ class ScreensaverManager(ManagerBase):
         self._playing_count = 0
         self._is_away = False
 
+    def stop(self) -> None:
+        """Windows' screen saver is off for all, and stays so with the process
+        gone."""
+
+        self.keepawake.set_mode(KeepAwakeMode.NONE)
+
     def screensaver_check(self, playing_videos_count: int) -> None:
         self._playing_count = playing_videos_count
 

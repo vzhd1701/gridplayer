@@ -81,6 +81,7 @@ NEEDS_LIBMPV = {
 ALSO_ON_MPV = (
     "aspect_ratio",
     "audio_effects",
+    "cell_states",
     "click_events_off",
     "cookies",
     "crop_ratio",

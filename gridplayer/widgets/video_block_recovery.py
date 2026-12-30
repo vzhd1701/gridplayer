@@ -292,7 +292,11 @@ class RecoveryControl(VideoBlockPart):
     def stop_skip(self) -> None:
         """Go on to no other item: the viewer did something else."""
 
+        if not self._skip_timer.isActive():
+            return
+
         self._skip_timer.stop()
+        self._block.is_meant_to_play_change.emit()
 
     def stop_skip_note(self) -> None:
         self._note_timer.stop()
@@ -427,7 +431,7 @@ class RecoveryControl(VideoBlockPart):
         """On to the item that comes next, now rather than in a moment: the
         way the list goes by itself where it does, at its end as well."""
 
-        self._skip_timer.stop()
+        self.stop_skip()
 
         if self._block.is_closing or self._block.media_list is None:
             return
@@ -609,6 +613,8 @@ class RecoveryControl(VideoBlockPart):
         if self._skip_timer.interval() > 0:
             self._note_timer.start()
 
+        self._block.is_meant_to_play_change.emit()
+
     def _restart_skip_count(self) -> None:
         """The count to the next item after a failed one, once what is done
         then was changed: started over, or called off."""
@@ -619,7 +625,7 @@ class RecoveryControl(VideoBlockPart):
         if self._is_skipped:
             self.start_skip_count()
         else:
-            self._skip_timer.stop()
+            self.stop_skip()
 
         self.refresh_skip_note()
 
@@ -631,3 +637,6 @@ class RecoveryControl(VideoBlockPart):
         # doesn't
         if not self._block.ending.step_on(self._block.video_params.end_action):
             self._block.navigation.next(is_end=True)
+
+        # failed still, with nowhere to go on to
+        self._block.is_meant_to_play_change.emit()

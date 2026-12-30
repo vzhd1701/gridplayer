@@ -473,6 +473,15 @@ class TestKeepAwake:
 
         assert screensaver.keepawake.mode is KeepAwakeMode.NONE
 
+    def test_quit_while_a_video_plays_the_screen_saver_is_given_back(self, screensaver):
+        """Windows has it off for all, and for good, not for this process."""
+
+        screensaver.screensaver_check(2)
+
+        screensaver.stop()
+
+        assert screensaver.keepawake.mode is KeepAwakeMode.NONE
+
     def test_the_setting_is_no_count_of_videos(self, screensaver):
         """The setting changed says nothing of what plays."""
 

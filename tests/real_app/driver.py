@@ -556,6 +556,9 @@ class Driver:
         }
 
     def close(self) -> None:
+        # the run ends its process without the player's own close
+        self.managers.screensaver.stop()
+
         for server in self._servers:
             server.shutdown()
 

@@ -1,6 +1,9 @@
-"""A link whose server went away, and is back: played again in every way there is, it
-plays in the end, by one load."""
+"""What a cell that failed, or closed, leaves behind. A link whose server went away, and
+is back: played again in every way there is, it plays in the end, by one load. And with
+nothing playing the computer may sleep, and Play / Pause All plays."""
 
+from gridplayer.player.managers import window_state
+from gridplayer.utils.system.keepawake import KeepAwakeMode
 from tests.real_app.driver import RangesHandler
 
 SETTINGS = {
@@ -101,7 +104,79 @@ def _play_all_as_it_reconnects(d):
     d.check("it plays still", cell.is_video_initialized)
 
 
+def _is_kept_awake(d) -> bool:
+    return d.managers.screensaver.keepawake.mode is not KeepAwakeMode.NONE
+
+
+def _the_last_one_closed(d):
+    d.managers.video_blocks.close_all()
+    d.open(d.media.clips[0])
+    cell = d.wait_for_cell("a.mp4")
+    d.check_soon("kept awake as it plays", lambda: _is_kept_awake(d))
+
+    d.act(cell, "video.close")
+    d.wait_until(lambda: not d.cells, "it is closed")
+    d.check_soon("let sleep", lambda: not _is_kept_awake(d))
+
+
+def _one_failed_the_rest_paused(d):
+    d.managers.video_blocks.close_all()
+    broken = d.out / "broken.mp4"
+    broken.write_bytes(b"not a video" * 500)
+    d.open(d.media.clips[0], broken)
+    good, failed = d.wait_for_cell("a.mp4"), d.cell("broken.mp4")
+    d.wait_until(lambda: failed.is_error, "the other fails", 30)
+    d.check_soon("kept awake by the one that plays", lambda: _is_kept_awake(d))
+
+    d.act(good, "playback.play_pause.all")
+    d.wait_until(lambda: good.video_params.is_paused, "Play / Pause All pauses it")
+    d.check_soon("let sleep", lambda: not _is_kept_awake(d))
+
+    d.act(good, "playback.play_pause.all")
+    d.wait_until(lambda: not good.video_params.is_paused, "and plays it again")
+    d.check_soon("kept awake again", lambda: _is_kept_awake(d))
+
+
+def _all_reloaded(d):
+    d.managers.video_blocks.close_all()
+    d.open(d.media.clips[0])
+    d.wait_for_cell("a.mp4")
+    d.check_soon("kept awake as it plays", lambda: _is_kept_awake(d))
+    modes = []
+    keepawake = d.managers.screensaver.keepawake
+    set_mode = keepawake.set_mode
+    keepawake.set_mode = lambda mode: (modes.append(mode), set_mode(mode))
+
+    d.managers.video_blocks.reload_videos()
+    d.wait_for_cell("a.mp4")
+
+    keepawake.set_mode = set_mode
+    d.check("never let go of", set(modes) == {KeepAwakeMode.SCREEN}, modes)
+
+
+def _quit_while_it_plays(d):
+    """The last one: the player is gone after it."""
+
+    d.managers.video_blocks.close_all()
+    d.open(d.media.clips[0])
+    d.wait_for_cell("a.mp4")
+    d.check_soon("kept awake as it plays", lambda: _is_kept_awake(d))
+    ended = []
+    terminate = window_state.force_terminate
+    window_state.force_terminate = lambda *_: ended.append(_is_kept_awake(d))
+
+    d.managers.window_state.cmd_quit()
+
+    d.wait_until(lambda: ended, "the process would end")
+    window_state.force_terminate = terminate
+    d.check("let sleep by then", ended == [False], ended)
+
+
 def scenario(d):
     d.part(_stop_then_play)
     d.part(_stop_then_play_all)
     d.part(_play_all_as_it_reconnects)
+    d.part(_the_last_one_closed)
+    d.part(_one_failed_the_rest_paused)
+    d.part(_all_reloaded)
+    d.part(_quit_while_it_plays)

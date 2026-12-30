@@ -158,6 +158,8 @@ class VideoBlock(QWidget, VideoBlockParts):
     loop_end_change = pyqtSignal(float)
     seek_marks_change = pyqtSignal(tuple)
     is_paused_change = pyqtSignal(bool)
+    # is_meant_to_play may be another now, with is_paused as it was
+    is_meant_to_play_change = pyqtSignal()
     is_stopped_change = pyqtSignal(bool)
     is_muted_change = pyqtSignal(bool)
     info_change = pyqtSignal(str)
@@ -461,6 +463,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.cleanup()
         self.recovery.schedule_skip()
         self.status.show_error_card()
+        self.is_meant_to_play_change.emit()
 
     def network_error(self) -> None:
         if not self.recovery.is_reload_futile and self.recovery.schedule_retry():
@@ -477,6 +480,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.cleanup()
         self.recovery.schedule_skip()
         self.status.show_error_card(tries)
+        self.is_meant_to_play_change.emit()
 
     @while_loading
     def reload(self) -> None:
@@ -1567,6 +1571,8 @@ class VideoBlock(QWidget, VideoBlockParts):
             return
 
         self.opening.start()
+        # one that failed is loading again, or this video is
+        self.is_meant_to_play_change.emit()
 
     def present_waiting(self) -> None:
         """The cell there at once, saying so while the list it is to play
@@ -1583,6 +1589,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self._is_error = True
         self._present_unloaded("error", translate("Lists", "File not found"))
+        self.is_meant_to_play_change.emit()
 
     def _present_unloaded(self, status: str, text: str) -> None:
         self.status.show(status)
@@ -1828,7 +1835,11 @@ class VideoBlock(QWidget, VideoBlockParts):
     @property
     def is_meant_to_play(self) -> bool:
         """Playing, or held out of the time it follows to play once let go:
-        paused or played again with the others playing."""
+        paused or played again with the others playing. Not one that failed,
+        unless about to play the next item of its list."""
+
+        if self.is_error:
+            return self.recovery.is_skip_counting and not self.video_params.is_paused
 
         if self.sync.is_held:
             return not self.sync.is_paused_after

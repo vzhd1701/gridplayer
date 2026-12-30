@@ -976,6 +976,82 @@ class TestOnTheCell:
         assert not block.recovery._retry_timer.isActive()
         wait_until(lambda: looked_up == [link, link])
 
+    def test_failed_it_is_not_one_that_plays(self, make_cell, tmp_path):
+        """It was, for good: the computer was kept awake for it, and Play / Pause
+        All only ever paused."""
+
+        video = tmp_path / "a.mp4"
+        video.touch()
+        block = make_cell(video, playback_state=VideoInitialState.PLAYING)
+        assert block.is_meant_to_play
+        told = _playing_told(block)
+
+        block.video_driver_error("Player error")
+
+        assert told == [False]
+
+    def test_failed_for_the_network_it_is_not_one_that_plays(self, make_cell):
+        block = make_cell(
+            "https://site.example/watch",
+            network_retry_mode=NetworkRetryMode.OFF,
+            playback_state=VideoInitialState.PLAYING,
+        )
+        told = _playing_told(block)
+
+        _fail(block, _http_error(503))
+
+        assert told == [False]
+
+    def test_about_to_play_the_next_of_its_list_it_is_one_that_plays(
+        self, make_cell, tmp_path
+    ):
+        block, _ = _failed_list_item(make_cell, tmp_path)
+        block.video_params.playback_state = VideoInitialState.PLAYING
+        assert block.is_meant_to_play
+        told = _playing_told(block)
+
+        block.recovery.set_fail_action(ListFailAction.SHOW_ERROR)
+        block.recovery.set_fail_action(ListFailAction.PLAY_NEXT)
+
+        assert told == [False, True]
+
+    @pytest.mark.parametrize(
+        "call_off",
+        [
+            lambda block: block.navigation.cancel_steps(),
+            lambda block: block.ending.set_action(VideoEndAction.LOOP_FILE),
+            lambda block: block.navigation.leave_list(),
+        ],
+        ids=["another step", "when finished", "leave the list"],
+    )
+    def test_the_next_of_its_list_called_off_it_is_not_one_that_plays(
+        self, make_cell, tmp_path, call_off
+    ):
+        block, _ = _failed_list_item(make_cell, tmp_path)
+        block.video_params.playback_state = VideoInitialState.PLAYING
+        told = _playing_told(block)
+
+        call_off(block)
+
+        assert not block.recovery.is_skip_counting
+        assert told[-1] is False
+
+    def test_tried_again_it_is_one_that_plays_while_it_loads(self, make_cell):
+        """The computer could go to sleep on it, connecting for however long."""
+
+        block = make_cell(
+            "https://site.example/watch",
+            network_retry_mode=NetworkRetryMode.OFF,
+            playback_state=VideoInitialState.PLAYING,
+        )
+        _fail(block, _http_error(503))
+        told = _playing_told(block)
+
+        block.reload()
+
+        assert block.is_loading
+        assert told[-1] is True
+
     def test_closed_it_loads_nothing_more(self, make_cell, mocker):
         """Play All reaches a cell till Qt deletes it."""
 
@@ -1196,6 +1272,15 @@ def _fail(block, error):
         resolve_error(error, str(block.video_params.uri))
     )
     block.opening.url_resolver.error.emit()
+
+
+def _playing_told(block) -> list[bool]:
+    """Whether it is one that plays, each time it says that may have changed."""
+
+    told = []
+    block.is_meant_to_play_change.connect(lambda: told.append(block.is_meant_to_play))
+
+    return told
 
 
 def _menu_on(block) -> ActiveBlockManager:

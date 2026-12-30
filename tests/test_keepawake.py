@@ -50,11 +50,29 @@ class TestWindows:
             calls.append(("screensaver", value))
             return 1
 
+        # a name by its handle, less one, till that is closed
+        held = []
+
+        def create(_security, _is_owner, name):
+            held.append(name)
+            return len(held)
+
+        def open_there(_access, _is_inherited, name):
+            return create(None, False, name) if any(held) else None
+
+        def close(handle):
+            held[handle.value - 1] = None
+
         monkeypatch.setattr(
             ctypes,
             "windll",
             SimpleNamespace(
-                kernel32=SimpleNamespace(SetThreadExecutionState=state),
+                kernel32=SimpleNamespace(
+                    SetThreadExecutionState=state,
+                    CreateMutexW=create,
+                    OpenMutexW=open_there,
+                    CloseHandle=close,
+                ),
                 user32=SimpleNamespace(SystemParametersInfoW=parameters),
             ),
             raising=False,
@@ -89,6 +107,34 @@ class TestWindows:
         awake.set_mode(module.KeepAwakeMode.SLEEP)
 
         assert calls == [("state", 0x80000001), ("screensaver", 1)]
+
+    def test_the_saver_stays_off_for_another_player_that_plays(self, module, calls):
+        """One switch for them all: one closed had it come over the other's video."""
+
+        one, another = module.KeepAwake(), module.KeepAwake()
+        one.set_mode(module.KeepAwakeMode.SCREEN)
+        another.set_mode(module.KeepAwakeMode.SCREEN)
+        calls.clear()
+
+        one.set_mode(module.KeepAwakeMode.NONE)
+
+        assert ("screensaver", 1) not in calls
+
+        another.set_mode(module.KeepAwakeMode.NONE)
+
+        assert ("screensaver", 1) in calls
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows' own names")
+    def test_another_player_is_known_by_the_name_it_holds(self):
+        one, another = (keepawake.HeldName("GridPlayer.OfATest") for _ in range(2))
+        one.hold()
+        another.hold()
+
+        one.let_go()
+        assert one.is_held_by_another()
+
+        another.let_go()
+        assert not one.is_held_by_another()
 
     def test_nothing_is_said_twice(self, module, calls):
         awake = module.KeepAwake()

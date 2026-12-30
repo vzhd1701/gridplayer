@@ -30,6 +30,8 @@ class _StubBlock(StandInCell):
         self.id = name
         self.video_id = name
         self.video_params = MagicMock()
+        self.is_meant_to_play = True
+        self.can_reopen = False
 
     def geometry(self):
         return f"place of {self.id}"
@@ -208,6 +210,54 @@ def test_reload_keeps_the_cells_until_new_ones_take_their_places(blocks_manager)
     ]
     assert [block.id for block in manager._ctx.video_blocks] == ["a'", "b'"]
     assert places == ["place of a", "place of b"]
+
+
+def _playing_counts(manager):
+    counts = []
+    manager.playings_videos_count_changed.connect(counts.append)
+    return counts
+
+
+@pytest.mark.parametrize(
+    "close",
+    [
+        lambda manager: manager.close_single("a"),
+        lambda manager: manager.remove_videos(["a"]),
+        lambda manager: manager.close_all(),
+    ],
+    ids=["single", "some", "all"],
+)
+def test_the_last_one_playing_closed_none_is_said_to_play(blocks_manager, close):
+    """The computer was kept awake with no video open."""
+    manager, with_blocks = blocks_manager
+    with_blocks("a")
+    counts = _playing_counts(manager)
+
+    close(manager)
+
+    assert counts[-1] == 0
+
+
+def test_reloaded_all_play_on_without_a_moment_of_none_playing(blocks_manager):
+    """The screen would be let go off and kept on again."""
+    manager, with_blocks = blocks_manager
+    events = with_blocks("a", "b")
+    counts = _playing_counts(manager)
+
+    names = iter(("c", "d"))
+
+    def _add(video, place):
+        block = _StubBlock(events, next(names))
+        manager._ctx.video_blocks.append(block)
+        # as a cell has it told as it is made
+        manager.playing_count_change()
+        return block
+
+    manager._add_video_block = _add
+
+    manager.reload_videos()
+
+    assert counts == [2]
 
 
 def test_reload_with_no_cells_restarts_the_players(blocks_manager):

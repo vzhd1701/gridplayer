@@ -26,11 +26,22 @@ if env.IS_WINDOWS:
     SetThreadExecutionState = ctypes.windll.kernel32.SetThreadExecutionState
     SystemParametersInfo = ctypes.windll.user32.SystemParametersInfoW
 
+    # handles are pointers, cut short as the int ctypes takes them for
+    CreateMutex = ctypes.windll.kernel32.CreateMutexW
+    CreateMutex.restype = ctypes.c_void_p
+    OpenMutex = ctypes.windll.kernel32.OpenMutexW
+    OpenMutex.restype = ctypes.c_void_p
+    CloseHandle = ctypes.windll.kernel32.CloseHandle
+
     ES_CONTINUOUS = 0x80000000
     ES_SYSTEM_REQUIRED = 0x00000001
     ES_DISPLAY_REQUIRED = 0x00000002
 
     SPI_SETSCREENSAVEACTIVE = 0x0011
+
+    SYNCHRONIZE = 0x00100000
+
+    SCREEN_KEPT_ON = "GridPlayer.ScreenKeptOn"
 
     _FLAGS = {
         KeepAwakeMode.NONE: ES_CONTINUOUS,
@@ -38,9 +49,41 @@ if env.IS_WINDOWS:
         KeepAwakeMode.SCREEN: ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED,
     }
 
+    class HeldName:
+        """A name players hold, each on its own, for the others to see. Windows
+        lets go of it for one that crashed."""
+
+        def __init__(self, name: str) -> None:
+            self._name = name
+            self._handle: int | None = None
+
+        def hold(self) -> None:
+            if self._handle is None:
+                self._handle = CreateMutex(None, False, self._name)
+
+        def let_go(self) -> None:
+            if self._handle is not None:
+                self._close(self._handle)
+                self._handle = None
+
+        def is_held_by_another(self) -> bool:
+            """Asked once let go of."""
+
+            handle = OpenMutex(SYNCHRONIZE, False, self._name)
+            if handle is None:
+                return False
+
+            self._close(handle)
+            return True
+
+        def _close(self, handle: int) -> None:
+            CloseHandle(ctypes.c_void_p(handle))
+
     class KeepAwake:
         def __init__(self) -> None:
             self.mode = KeepAwakeMode.NONE
+
+            self._screen_kept_on = HeldName(SCREEN_KEPT_ON)
 
         def set_mode(self, mode: KeepAwakeMode) -> None:
             if mode == self.mode:
@@ -52,9 +95,22 @@ if env.IS_WINDOWS:
 
             is_screen = mode == KeepAwakeMode.SCREEN
             if is_screen != (self.mode == KeepAwakeMode.SCREEN):
-                self._set_screensaver_active(not is_screen)
+                self._keep_screensaver_off(is_screen)
 
             self.mode = mode
+
+        def _keep_screensaver_off(self, is_off: bool) -> None:
+            """One switch for all that runs: on again only once no other player
+            keeps the screen on."""
+
+            if is_off:
+                self._screen_kept_on.hold()
+                self._set_screensaver_active(False)
+                return
+
+            self._screen_kept_on.let_go()
+            if not self._screen_kept_on.is_held_by_another():
+                self._set_screensaver_active(True)
 
         def _set_screensaver_active(self, is_active: bool) -> None:
             res = SystemParametersInfo(SPI_SETSCREENSAVEACTIVE, int(is_active), None, 0)

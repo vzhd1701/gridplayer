@@ -160,6 +160,7 @@ class VideoBlocksManager(ManagerBase):
     block_connections = (
         ("block.about_to_close", "close_single"),
         ("block.is_paused_change", "playing_count_change"),
+        ("block.is_meant_to_play_change", "playing_count_change"),
         ("block.picture_shape_change", "picture_shape_changed"),
         ("block.crashed", "player_crashed"),
         ("block.sync_percent", "seek_sync_percent(block)"),
@@ -906,11 +907,13 @@ class VideoBlocksManager(ManagerBase):
                 for video, place in zip(videos, places, strict=True)
             ]
 
+        self.playing_count_change()
+
         self.videos_reloaded.emit(dict(zip(video_blocks, added, strict=True)))
 
     @contextlib.contextmanager
     def _count_held(self) -> Generator[None]:
-        """Nothing said of the videos' count meanwhile."""
+        """Nothing said of the videos' count meanwhile, nor of how many play."""
 
         self._count_batch_depth += 1
         try:
@@ -933,6 +936,8 @@ class VideoBlocksManager(ManagerBase):
 
     def _emit_video_count(self) -> None:
         self.video_count_changed.emit(len(self._ctx.video_blocks))
+        # one closed says nothing more itself
+        self.playing_count_change()
 
     def add_videos(self, videos: Iterable[Video]) -> list[VideoBlock]:
         videos = list(videos)
@@ -1014,6 +1019,9 @@ class VideoBlocksManager(ManagerBase):
             repaint_now(self.parent())
 
     def playing_count_change(self) -> None:
+        if self._in_count_batch():
+            return
+
         playing_videos_count = len(self._ctx.video_blocks.unpaused)
         self.playings_videos_count_changed.emit(playing_videos_count)
 
