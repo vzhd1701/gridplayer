@@ -310,6 +310,40 @@ class TestWhileTheTreeIsLookedThrough:
 
         assert block.navigation._folder_navigator.is_waiting
 
+    def test_from_a_file_that_failed_the_next_is_gone_on_to(
+        self, make_block, tree, held_scans
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.error()
+
+        block.navigation.next()
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert not block.is_error
+
+    def test_failed_as_the_tree_is_looked_through_the_step_is_taken(
+        self, make_block, tree, held_scans
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.navigation.next()
+
+        block.error()
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+
+    def test_closed_as_the_tree_is_looked_through_no_step_is_taken(
+        self, make_block, tree, held_scans
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.navigation.next()
+
+        block.close()
+        held_scans.finish()
+
+        assert _uri(block) == tree / "a.mp4"
+
     def test_a_tree_just_looked_through_is_not_looked_through_twice(
         self, make_block, tmp_path, held_scans
     ):

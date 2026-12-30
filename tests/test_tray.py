@@ -342,6 +342,77 @@ class TestBack:
 
         assert in_tray.window.isMaximized()
 
+    def test_a_full_screen_playlist_opened_meanwhile_comes_back_so(self, in_tray):
+        """Full screen from a normal window, not a maximized one."""
+
+        state = window_state_module.WindowState(
+            is_maximized=False, is_fullscreen=True, geometry=""
+        )
+
+        in_tray.manager.restore_window_state(state)
+
+        said = in_tray.manager.window_state()
+        assert said.is_fullscreen
+        assert not said.is_maximized
+
+        in_tray.manager.activate_window()
+        assert in_tray.window.isFullScreen()
+
+
+class TestWindowSaved:
+    """The window's state, as a playlist keeps it."""
+
+    @pytest.fixture
+    def normal(self, player):
+        player.window.show()
+
+        return player.manager.window_state()
+
+    def _said(self, player):
+        state = player.manager.window_state()
+
+        return state.is_maximized, state.is_fullscreen
+
+    def test_full_screen_from_a_maximized_window_is_both(self, player, normal):
+        player.window.showMaximized()
+        player.manager.cmd_fullscreen()
+
+        assert self._said(player) == (True, True)
+
+    def test_a_normal_window_opened_over_it_is_neither(self, player, normal):
+        player.window.showMaximized()
+        player.manager.cmd_fullscreen()
+
+        player.manager.restore_window_state(normal)
+
+        assert not player.window.isMaximized()
+        assert self._said(player) == (False, False)
+
+    def test_full_screen_left_some_other_way_is_neither(self, player, normal):
+        """As by the system's own button."""
+
+        player.window.showMaximized()
+        player.manager.cmd_fullscreen()
+
+        player.window.showNormal()
+
+        assert self._said(player) == (False, False)
+
+    def test_full_screen_from_a_normal_window_opened_over_it_is_left_for_a_normal_one(
+        self, player, normal
+    ):
+        player.manager.cmd_fullscreen()
+        full = player.manager.window_state()
+        player.manager.cmd_fullscreen()
+        player.window.showMaximized()
+        player.manager.cmd_fullscreen()
+
+        player.manager.restore_window_state(full)
+        assert self._said(player) == (False, True)
+
+        player.manager.cmd_fullscreen()
+        assert self._said(player) == (False, False)
+
 
 class TestAway:
     @pytest.fixture

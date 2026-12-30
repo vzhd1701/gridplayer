@@ -387,6 +387,113 @@ class TestPortalAnswersLater:
         assert _uri(cell) == folder / "c.mp4"
         assert manager.is_active_deletable()
 
+    @pytest.fixture
+    def kept(self, mocker):
+        """Not to be moved to the Trash, nor deleted permanently instead."""
+
+        mocker.patch.object(
+            delete_file.DeleteFileManager, "_is_permanent_confirmed", return_value=False
+        )
+
+    @pytest.mark.parametrize("ask", ["play", "reload", "open"])
+    def test_it_is_not_opened_again_meanwhile(
+        self, make_cell, manager, folder, waiting, asked, ask
+    ):
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+
+        if ask == "play":
+            cell.set_pause(False)
+        elif ask == "reload":
+            cell.reload()
+        else:
+            cell.set_video(cell.video_params)
+
+        assert not cell.has_driver
+
+    def test_a_stopped_one_played_meanwhile_is_not_opened(
+        self, make_cell, manager, folder, waiting, asked, kept
+    ):
+        cell = make_cell(folder / "b.mp4")
+        cell.stop_playback()
+        manager.cmd_delete_active_file()
+
+        cell.set_pause(False)
+        assert not cell.has_driver
+
+        waiting[0][1](False)
+        assert cell.is_video_initialized
+        assert not cell.video_params.is_paused
+
+    @pytest.mark.parametrize("is_stopped", [False, True])
+    def test_a_cell_to_play_says_it_loads_meanwhile(
+        self, make_cell, manager, folder, waiting, asked, is_stopped
+    ):
+        """Not an empty cell, its player gone."""
+
+        cell = make_cell(folder / "b.mp4")
+        if is_stopped:
+            cell.stop_playback()
+        manager.cmd_delete_active_file()
+        assert cell.video_status.isHidden() == is_stopped
+
+        cell.set_pause(False)
+
+        assert not cell.video_status.isHidden()
+
+    def test_played_meanwhile_and_kept_it_plays(
+        self, make_cell, manager, folder, waiting, asked, kept
+    ):
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        cell.set_pause(False)
+
+        waiting[0][1](False)
+
+        assert cell.is_video_initialized
+        assert not cell.video_params.is_paused
+
+    def test_kept_it_can_be_loaded_again(
+        self, make_cell, manager, folder, waiting, asked, kept
+    ):
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        waiting[0][1](False)
+
+        cell.reload()
+
+        assert cell.has_driver
+
+    def test_gone_on_to_another_meanwhile_it_plays_on(
+        self, make_cell, manager, folder, waiting, asked, kept
+    ):
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        cell.navigation.next()
+        driver = cell.video_driver
+
+        waiting[0][1](False)
+
+        assert _uri(cell) == folder / "c.mp4"
+        assert cell.video_driver is driver
+
+    def test_a_strm_cell_of_it_asked_to_reload_meanwhile_goes_on(
+        self, make_cell, manager, folder, waiting, asked
+    ):
+        strm = folder / "Film.strm"
+        strm.write_text(str(folder / "b.mp4"), encoding="utf-8")
+        by_strm = make_cell(strm)
+        wait_until(lambda: by_strm.opening.played_uri == folder / "b.mp4")
+        make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        by_strm.reload()
+        path, done = waiting[0]
+
+        path.unlink()
+        done(True)
+
+        assert _uri(by_strm) != strm
+
     def test_a_cell_closed_meanwhile_is_passed_over(
         self, make_cell, manager, folder, waiting, asked, mocker
     ):

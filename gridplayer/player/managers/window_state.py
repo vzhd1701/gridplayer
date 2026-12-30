@@ -382,17 +382,18 @@ class WindowStateManager(ManagerBase):
         )
 
     def window_state(self) -> WindowState:
-        is_maximized = self.parent().isMaximized() or self._is_maximized_pre_fullscreen
+        state = (
+            self._tray_restore_state
+            if self._is_in_tray
+            else self.parent().windowState()
+        )
 
-        if self._is_in_tray:
-            is_maximized = is_maximized or bool(
-                self._tray_restore_state & Qt.WindowState.WindowMaximized
-            )
-            is_fullscreen = bool(
-                self._tray_restore_state & Qt.WindowState.WindowFullScreen
-            )
-        else:
-            is_fullscreen = self.parent().isFullScreen()
+        is_fullscreen = bool(state & Qt.WindowState.WindowFullScreen)
+        is_maximized = bool(state & Qt.WindowState.WindowMaximized)
+
+        # left some other way than by the command, it says nothing any more
+        if is_fullscreen:
+            is_maximized = is_maximized or self._is_maximized_pre_fullscreen
 
         return WindowState(
             is_maximized=is_maximized,
@@ -406,12 +407,15 @@ class WindowStateManager(ManagerBase):
 
         self.parent().restoreGeometry(geometry)
 
+        self._is_maximized_pre_fullscreen = (
+            window_state.is_fullscreen and window_state.is_maximized
+        )
+
         # in the tray, the window comes back as the playlist has it
         if self._is_in_tray:
-            if window_state.is_fullscreen and window_state.is_maximized:
-                self._is_maximized_pre_fullscreen = True
+            if window_state.is_fullscreen:
                 self._tray_restore_state = Qt.WindowState.WindowFullScreen
-            elif window_state.is_maximized and not window_state.is_fullscreen:
+            elif window_state.is_maximized:
                 self._tray_restore_state = Qt.WindowState.WindowMaximized
             else:
                 self._tray_restore_state = Qt.WindowState.WindowNoState
@@ -419,7 +423,6 @@ class WindowStateManager(ManagerBase):
 
         if window_state.is_fullscreen:
             if window_state.is_maximized:
-                self._is_maximized_pre_fullscreen = True
                 self.parent().showFullScreen()
 
         elif window_state.is_maximized:

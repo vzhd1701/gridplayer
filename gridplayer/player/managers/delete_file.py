@@ -101,19 +101,27 @@ class DeleteFileManager(ManagerBase):
         cells = self._cells_of(path)
 
         for cell in cells:
-            cell.release_player()
+            cell.let_go_of_file()
 
         def deleted(is_gone: bool) -> None:
             self._is_deleting = False
 
+            # those still there, and still on it: closed meanwhile, or gone on
+            # to another video, or not
+            left = [
+                cell
+                for cell in cells
+                if not sip.isdeleted(cell)
+                and not cell.is_closing
+                and cell.take_file_back()
+            ]
+
             if is_gone:
-                self._go_on_from(path)
+                self._go_on_from(path, left)
                 return
 
-            # those still there: closed meanwhile, or not
-            for cell in cells:
-                if not sip.isdeleted(cell):
-                    cell.reload()
+            for cell in left:
+                cell.reload()
 
         self._is_deleting = True
         self._delete(path, is_permanent, deleted)
@@ -136,10 +144,10 @@ class DeleteFileManager(ManagerBase):
             }
         ]
 
-    def _go_on_from(self, path: Path) -> None:
+    def _go_on_from(self, path: Path, let_go: list[VideoBlock]) -> None:
         """The file is gone: off every list it was on, for reading the list
-        again not to put it back, and every cell that had it open on to its
-        next video."""
+        again not to put it back, and every cell that had it open, those that
+        let go of it and any that opened it since, on to its next video."""
 
         key = file_key(path)
         lists = self._ctx.lists
@@ -160,7 +168,9 @@ class DeleteFileManager(ManagerBase):
 
             lists.put(with_removed(media_list, gone).model_copy(update={"items": kept}))
 
-        for cell in self._cells_of(path):
+        opened_since = [cell for cell in self._cells_of(path) if cell not in let_go]
+
+        for cell in (*let_go, *opened_since):
             cell.navigation.go_on_from_deleted()
 
     def _is_there(self, path: Path) -> bool:

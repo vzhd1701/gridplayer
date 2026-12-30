@@ -212,6 +212,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._is_error = False
         self._is_active = False
         self._is_closing = False
+        # the file it let go of for it to be deleted, till that is done
+        self._let_go_uri: Path | str | None = None
         # once closing, whether Reopen Closed Video can open it again
         self.can_reopen = True
         self._drop_indicator = DropIndicator.NONE
@@ -484,6 +486,10 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @while_loading
     def reload(self) -> None:
+        # loaded again once it is known whether it is still there
+        if self.is_file_let_go:
+            return
+
         # nothing counted down to is to come over it
         self.recovery.stop_retry_countdown()
         self.recovery.stop_skip()
@@ -510,6 +516,9 @@ class VideoBlock(QWidget, VideoBlockParts):
             return
 
         self._is_error = False
+        self._show_load_start()
+
+    def _show_load_start(self) -> None:
         self.status.show_load_start()
         self.status.show("processing")
 
@@ -517,6 +526,37 @@ class VideoBlock(QWidget, VideoBlockParts):
         """Let its player go, waiting until it has."""
 
         self._destroy_video_driver()
+
+    def let_go_of_file(self) -> None:
+        """Its file is about to be deleted: its player let go, and the file
+        not opened again, by Play All or a reload, before take_file_back()."""
+
+        self._let_go_uri = self.video_params.uri
+
+        # what it showed stays up for a moment, as another video put in its
+        # place has it
+        if not self.is_stopped and not self._is_error:
+            self.opening.hold_shown_picture()
+            self._show_load_start()
+
+        self.release_player()
+
+    def take_file_back(self) -> bool:
+        """Its file deleted or not, it may be opened again. Whether the cell is
+        on it still, with nothing opened."""
+
+        is_on_it = self.is_file_let_go
+        self._let_go_uri = None
+
+        return is_on_it
+
+    @property
+    def is_file_let_go(self) -> bool:
+        return (
+            self.has_video
+            and self._let_go_uri is not None
+            and self.video_params.uri == self._let_go_uri
+        )
 
     def close_silently(self) -> None:
         self.close(notify=False)
@@ -1623,6 +1663,12 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def load_and_play(self) -> None:
         if self._is_error or self._is_state_change_in_progress:
+            return
+
+        # to play should the file stay
+        if self.is_file_let_go:
+            self.take_pause(False)
+            self._show_load_start()
             return
 
         # counted down to still, it would load it again over this load

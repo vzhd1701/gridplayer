@@ -2,7 +2,8 @@
 is back: played again in every way there is, it plays in the end, by one load. And with
 nothing playing the computer may sleep, and Play / Pause All plays. One that closes in
 the middle of a drag is gone from it. And one with no video up yet, asked to pause with
-all, or by Single Mode, comes up paused."""
+all, or by Single Mode, comes up paused. One whose file is on its way to the Trash
+leaves it alone. And the window is saved, and opened, as it is."""
 
 import gc
 import shutil
@@ -13,7 +14,7 @@ from PyQt6.QtGui import QDrag, QDragEnterEvent, QDragMoveEvent, QDropEvent
 
 from gridplayer.models.grid_state import GridState
 from gridplayer.params.static import AddMode, DropAction, GridMode
-from gridplayer.player.managers import add_videos, window_state
+from gridplayer.player.managers import add_videos, delete_file, window_state
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.system.keepawake import KeepAwakeMode
@@ -545,6 +546,115 @@ def _single_mode_as_one_loads(d):
     d.check_soon("back, it plays", lambda: not cell.video_params.is_paused)
 
 
+def _next_in_subfolders_once_it_failed(d):
+    d.managers.video_blocks.close_all()
+    tree = d.out / "tree"
+    (tree / "sub").mkdir(parents=True)
+    (tree / "a_broken.mp4").write_bytes(b"not a video" * 500)
+    shutil.copy(d.media.clips[1], tree / "sub" / "b_next.mp4")
+    d.open(tree / "a_broken.mp4")
+    d.wait_until(lambda: d.cells and d.cells[0].is_error, "it fails", 30)
+    cell = d.cells[0]
+    d.act(cell, "navigation.include_subfolders.on.all")
+
+    d.act(cell, "navigation.next_file")
+
+    d.wait_until(lambda: cell.is_video_initialized, "the next plays", 30)
+    d.check("from the subfolder", cell.video_params.uri.name == "b_next.mp4")
+
+
+def _played_with_all_as_its_file_is_deleted(d, is_gone):
+    """The Trash portal's answer, in a Flatpak or a Snap a while later, is stood
+    in for."""
+
+    d.managers.video_blocks.close_all()
+    folder = d.out / f"deleted_{is_gone}"
+    folder.mkdir()
+    file = folder / "a_deleted.mp4"
+    shutil.copy(d.media.clips[0], file)
+    shutil.copy(d.media.clips[2], folder / "c_next.mp4")
+    d.open(file, d.media.clips[1])
+    cell, other = d.wait_for_cell("a_deleted.mp4"), d.wait_for_cell("b.mp4")
+    Settings().set("player/ask_before_delete", False)
+    answers = []
+    move = delete_file.move_to_trash
+    delete_file.move_to_trash = lambda _path, done: answers.append(done)
+    try:
+        d.act(cell, "video.delete_file")
+    finally:
+        delete_file.move_to_trash = move
+    d.wait_until(lambda: answers, "the Trash is asked")
+    (answer,) = answers
+
+    d.act(other, "playback.pause.all")
+    d.check_soon("the other is paused", lambda: other.video_params.is_paused)
+    d.act(other, "playback.play_pause.all")
+    d.check_soon("the other plays", lambda: not other.video_params.is_paused)
+    d.stays("its file is left alone", lambda: not cell.has_driver, 1.5)
+
+    if is_gone:
+        file.unlink()
+        answer(True)
+    else:
+        # no Trash for it, nor to be deleted for good: Cancel
+        d.through_modal(lambda: answer(False), "not moved")
+
+    d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+    name = "c_next.mp4" if is_gone else "a_deleted.mp4"
+    d.check(f"it is {name}", cell.video_params.uri.name == name)
+    d.check_soon("and goes on", lambda: cell.time > 300)
+
+
+def _saved_as(d, name):
+    path = d.out / f"{name}.gpls"
+    d.managers.playlist._set_saved_playlist(path)
+    d.managers.playlist.cmd_save_playlist()
+    return path
+
+
+def _the_window_saved_and_opened(d):
+    window, manager = d.player, d.managers.window_state
+    d.managers.video_blocks.close_all()
+    PlaylistSettings().set("playlist/save_window", True)
+    window.showNormal()
+    d.wait_until(lambda: not window.isFullScreen(), "a normal window")
+    d.open(d.media.clips[0])
+    cell = d.wait_for_cell("a.mp4")
+    normal = _saved_as(d, "normal")
+    d.act(cell, "program.fullscreen")
+    d.wait_until(window.isFullScreen, "full screen")
+    full = _saved_as(d, "full")
+    d.act(cell, "program.fullscreen")
+
+    window.showMaximized()
+    d.wait_until(window.isMaximized, "maximized")
+    d.act(cell, "program.fullscreen")
+    d.wait_until(window.isFullScreen, "full screen from there")
+    d.open(normal)
+    d.wait_until(
+        lambda: not window.isFullScreen() and not window.isMaximized(),
+        "the normal one opened over it",
+    )
+    said = manager.window_state()
+    d.check("it is saved as normal", not said.is_maximized and not said.is_fullscreen)
+
+    tray = d.managers.tray
+    is_shown = tray.is_shown
+    tray.is_shown = lambda: True
+    try:
+        manager.toggle_window()
+        d.wait_until(lambda: not window.isVisible(), "in the tray")
+        # its file opened by another player started, which hands it over
+        d.open(full)
+        d.wait_for_cell("a.mp4")
+        manager.activate_window()
+    finally:
+        tray.is_shown = is_shown
+    d.check_soon("it comes back full screen", window.isFullScreen)
+
+    window.showNormal()
+
+
 def _is_kept_awake(d) -> bool:
     return d.managers.screensaver.keepawake.mode is not KeepAwakeMode.NONE
 
@@ -632,6 +742,10 @@ def scenario(d):
     d.part(_all_paused_as_one_reconnects)
     d.part(_all_paused_as_a_list_is_to_go_on)
     d.part(_single_mode_as_one_loads)
+    d.part(_next_in_subfolders_once_it_failed)
+    d.part(_played_with_all_as_its_file_is_deleted, True)
+    d.part(_played_with_all_as_its_file_is_deleted, False)
+    d.part(_the_window_saved_and_opened)
     d.part(_the_last_one_closed)
     d.part(_one_failed_the_rest_paused)
     d.part(_all_reloaded)

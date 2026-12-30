@@ -70,7 +70,7 @@ class OpeningControl(VideoBlockPart):
         block = self._block
 
         # Play All reaches a closed one too, till Qt deletes it
-        if block.is_closing:
+        if block.is_closing or block.is_file_let_go:
             return
 
         # what went wrong before is behind it, but while it is tried again

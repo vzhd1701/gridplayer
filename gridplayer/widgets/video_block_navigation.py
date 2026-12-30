@@ -115,13 +115,13 @@ class NavigationControl(VideoBlockPart):
         block.ctx.lists.changed.connect(self._list_changed)
         block.ctx.lists.reading_changed.connect(self._on_list_reading)
 
-    def cleaning_up(self) -> None:
-        self._folder_navigator.close()
-
     def closing(self) -> None:
-        """The cell closed: its lists, shared and kept on, are no longer its
-        own to follow. Not on a cleanup alone, which leaves a cell that
-        failed open with its list."""
+        """The cell closed: its folders are no longer looked through for it,
+        and its lists, shared and kept on, no longer its own to follow. Not on
+        a cleanup alone, which leaves a cell that failed open, to go on from
+        there."""
+
+        self._folder_navigator.close()
 
         lists = self._block.ctx.lists
 
