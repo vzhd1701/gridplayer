@@ -52,10 +52,8 @@ jobs:
           - { os: ubuntu-latest, python-version: "3.11" }
           - { os: ubuntu-latest, python-version: "3.14" }
           - { os: ubuntu-latest, python-version: "3.15" }
-          # what is only true on the other two shows there. macOS on arm64,
-          # one job of it, the real app's on Intel (see real-app-desktop):
-          # GitHub is short of both at times, and a job left waiting 15 min
-          # is cancelled
+          # what is only true on the other two shows there. macOS on arm64, as
+          # most Macs are: GitHub's Intel ones go in fall 2027
           - { os: windows-latest, python-version: "3.14" }
           - { os: macos-15, python-version: "3.14" }
           # arm64, as the Windows and Linux packages are built for it too
@@ -215,10 +213,10 @@ jobs:
             !build/real-app/**/home
 
   # Every scenario on Windows and macOS. Windows's VLC ones and MPV ones side
-  # by side, as on Linux; macOS's on one Intel runner: an arm64 one was most
-  # often not to be had (2026-11-18, -19), and looked slower at these, with 3
-  # CPUs. A system new here goes in with trial: true, which holds no release
-  # up, until it has passed
+  # by side, as on Linux; macOS's in one job, as GitHub is short of Macs at
+  # times, and a job left waiting for one 15 min is cancelled. A system new
+  # here goes in with trial: true, which holds no release up, until it has
+  # passed
   real-app-desktop:
     strategy:
       fail-fast: false
@@ -230,7 +228,7 @@ jobs:
           - { os: windows-11-arm, part: mpv, select: mpv }
           # two scenarios at a time: with both halves in one job, it held the
           # whole run up, 29 min to the others' 15
-          - { os: macos-15-intel, part: all, select: "", workers: "-n 2 --dist worksteal" }
+          - { os: macos-15, part: all, select: "", workers: "-n 2 --dist worksteal" }
     name: real-app-desktop (${{ matrix.os }}, ${{ matrix.part }}${{ matrix.trial && ', trial' || '' }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.trial == true }}
@@ -293,6 +291,8 @@ jobs:
 
       - name: Install requirements
         if: runner.os == 'macOS'
+        env:
+          BUILD_MACOS_ARCH: ${{ runner.arch == 'ARM64' && 'arm64' || 'x86_64' }}
         run: |
           brew install --cask vlc
           . scripts/macos/ffmpeg_pins.sh
