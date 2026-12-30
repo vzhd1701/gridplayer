@@ -41,7 +41,7 @@ KNOWN_BUGS = {
 # a warning
 FLAKY = {
     "cookies": "waits too short for its sound on the Windows runner (mpv_sw)",
-    "pictures": "a bar moves more often than allowed on the Mac runner (mpv_sw)",
+    "pictures": "a clip opens after the wait on the Linux runner (mpv_sw)",
     "pixel_shape": "a stream's picture size is read too early on the Mac runner",
     "seek_sync_scrub": "a slow scrub's times go on on the Mac runner",
     "short_loops": "grabs miss the clip's last frame on every pass on the Mac"

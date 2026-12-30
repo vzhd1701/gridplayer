@@ -21,12 +21,13 @@ def scenario(d):
     d.open(folder / "1 clip.mp4")
     b = d.wait_for_cell("1 clip.mp4")
 
-    # 5 s long: its bar moves between the player's reports, by the tenth
+    # 5 s long: its bar moves between the player's reports, 5 a second at most,
+    # by the tenth
     d.wait_until(lambda: b.time > 0, "the clip plays")
     shown = []
     b.time_shown_change.connect(lambda time_ms, length: shown.append(time_ms))
     d.pump(1)
-    d.check("its bar moves often", len(shown) >= 15, len(shown))
+    d.check("its bar moves often", len(shown) >= 8, len(shown))
     label = b.overlay.label_progress.text
     d.check(
         "by the tenth", re.fullmatch(r"0:0\d\.\d / 0:05\.\d", label) is not None, label
