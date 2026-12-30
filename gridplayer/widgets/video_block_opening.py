@@ -69,6 +69,10 @@ class OpeningControl(VideoBlockPart):
     def start(self) -> None:
         block = self._block
 
+        # Play All reaches a closed one too, till Qt deletes it
+        if block.is_closing:
+            return
+
         # what went wrong before is behind it, but while it is tried again
         if block.recovery.retries == 0:
             block.status.last_error = None
@@ -117,6 +121,10 @@ class OpeningControl(VideoBlockPart):
 
         if self.is_resolved_first:
             block.status.show_resolving_link()
+            # gone as the video failed; a reload has made another by now, a
+            # play has not
+            if self.url_resolver.is_closed:
+                self.reset_resolver()
             self.url_resolver.resolve(str(block.video_params.uri), block.item_headers)
         else:
             self._open(block.video_params.uri)

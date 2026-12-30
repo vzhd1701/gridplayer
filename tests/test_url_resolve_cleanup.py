@@ -120,3 +120,20 @@ def test_a_list_still_read_is_asked_to_stop(slow_resolve):
     resolver.cleanup()
 
     assert resolver.worker.stop.is_set()
+
+
+def test_one_let_go_of_says_so_when_asked(mocker, caplog):
+    """It answers nothing: asked by mistake, the video loaded for ever and the
+    log had not a word of why."""
+
+    resolve = mocker.patch(RESOLVE_URL)
+    resolver, events = _resolver()
+    assert not resolver.is_closed
+
+    resolver.cleanup()
+    resolver.resolve("http://page")
+
+    assert resolver.is_closed
+    assert "http://page" in caplog.text
+    resolve.assert_not_called()
+    assert not events

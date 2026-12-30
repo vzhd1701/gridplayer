@@ -409,6 +409,7 @@ def url_block(monkeypatch, make_video_block):
             failed = pyqtSignal(object)
             link_read = pyqtSignal(object)
             unplayable = pyqtSignal()
+            is_closed = False
 
             def resolve(self, url, headers=None):
                 self.url_resolved.emit(resolved)

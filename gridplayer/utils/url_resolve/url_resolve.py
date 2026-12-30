@@ -281,8 +281,16 @@ class VideoURLResolver(QObject):
     def is_busy(self) -> bool:
         return self._is_busy
 
+    @property
+    def is_closed(self) -> bool:
+        """Let go of: it looks up nothing more."""
+
+        return self._is_closed
+
     def resolve(self, url: str, headers: dict[str, str] | None = None) -> None:
         if self._is_closed:
+            # no answer comes: whoever asked would wait for it for ever
+            _log.error(f"Asked for a link once closed: {url}")
             return
 
         self._is_busy = True

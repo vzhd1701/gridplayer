@@ -43,6 +43,7 @@ from gridplayer.utils.stream_proxy.server import (
     StreamProxyServer,
     _proxy_failure,
 )
+from gridplayer.utils.url_resolve import url_resolve
 from gridplayer.utils.url_resolve.static import (
     NoResolverPlugin,
     ResolverFailed,
@@ -58,9 +59,11 @@ from gridplayer.widgets.video_overlay import OverlayMode
 from gridplayer.widgets.video_status import LoadStage, StatusMode
 from tests.support.blocks import block_context, dummy_frame
 from tests.support.net import QuietHandler, url_of
+from tests.support.qt import wait_until
 from tests.support.vlc import BareVlcPlayer
 
 RESOLVE_URL = "gridplayer.utils.url_resolve.url_resolve.resolve_url"
+_RESOLVE = VideoURLResolver.resolve
 PICK_RESOLVERS = "gridplayer.utils.url_resolve.url_resolve._pick_resolvers"
 
 
@@ -632,6 +635,30 @@ def make_cell(mocker, make_video_block):
     return _make
 
 
+@pytest.fixture
+def looked_up(mocker, make_cell):
+    """The links looked up, in the order they are, by the cells' own resolvers:
+    the first is refused, and no answer comes for any after it."""
+
+    links = []
+    release = threading.Event()
+
+    def _resolve(url, *_args, **_kwargs):
+        links.append(url)
+        if len(links) == 1:
+            raise _http_error(503, url)
+        release.wait(5)
+
+    # in place of make_cell's, which looks nothing up
+    mocker.patch.object(VideoURLResolver, "resolve", _RESOLVE)
+    mocker.patch(RESOLVE_URL, side_effect=_resolve)
+
+    yield links
+
+    release.set()
+    wait_until(lambda: not url_resolve._abandoned)
+
+
 class TestOnTheCell:
     def test_a_failed_file_says_why_with_its_tag(self, make_cell, tmp_path):
         video = tmp_path / "a.mp4"
@@ -916,6 +943,51 @@ class TestOnTheCell:
 
         assert not block.recovery.is_skip_counting
         assert block.video_params.uri == files[0]
+
+    def test_failed_and_stopped_its_link_is_looked_up_again_when_played(
+        self, make_cell, looked_up
+    ):
+        """What looked its link up went as it failed, and was asked again all the
+        same: it loaded for ever, whatever was pressed."""
+
+        link = "https://site.example/watch"
+        block = make_cell(link, network_retry_mode=NetworkRetryMode.OFF)
+        wait_until(lambda: block.is_error)
+
+        block.stop_playback()
+        block.set_pause(False)
+
+        assert block.is_loading
+        wait_until(lambda: looked_up == [link, link])
+
+    def test_played_while_it_reconnects_it_loads_there_and_then(
+        self, make_cell, looked_up
+    ):
+        """And not once more as the count runs out, over the video by then."""
+
+        link = "https://site.example/watch"
+        block = make_cell(
+            link, network_retry_mode=NetworkRetryMode.TIMES, network_retry_times=3
+        )
+        wait_until(block.recovery._retry_timer.isActive)
+
+        block.set_pause(False)
+
+        assert not block.recovery._retry_timer.isActive()
+        wait_until(lambda: looked_up == [link, link])
+
+    def test_closed_it_loads_nothing_more(self, make_cell, mocker):
+        """Play All reaches a cell till Qt deletes it."""
+
+        block = make_cell("https://site.example/watch")
+        block.close()
+        ensure_driver = mocker.patch.object(block.opening, "ensure_driver")
+        resolver = block.opening.url_resolver
+
+        block.set_pause(False)
+
+        ensure_driver.assert_not_called()
+        assert block.opening.url_resolver is resolver
 
     def test_stopped_while_its_link_resolves_what_it_finds_is_let_go(self, make_cell):
         block = make_cell("https://site.example/watch")

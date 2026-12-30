@@ -1608,6 +1608,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self._is_error or self._is_state_change_in_progress:
             return
 
+        # counted down to still, it would load it again over this load
+        self.recovery.stop_retry_countdown()
+
         self._is_state_change_in_progress = True
         self._pause_on_its_way = False
         self._is_pause_asked_again = False
