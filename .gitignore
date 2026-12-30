@@ -2,6 +2,10 @@
 .*/
 .coverage
 !.github/
+# what agents are to know of each part of the app; the rest of it is each one's own
+!.claude/
+.claude/*
+!.claude/skills/
 
 # Python
 __pycache__/

@@ -4,7 +4,8 @@ every video MPV plays while "Use mpv.conf" is on.
 Read as each video opens, in mpv's own format: `name=value` a line, a name alone
 for yes, `no-name` for no, `#` for a comment. What the app can't play without
 having its own way is skipped, as is a name this libmpv doesn't know: given at
-the start that would stop mpv starting (see "libmpv versions" in AGENTS.md).
+the start that would stop mpv starting (see "libmpv versions" in
+.claude/skills/vlc-mpv/SKILL.md).
 Applied after the app's own options as a video opens, so they win there, and
 then left alone by the app, but for the decoder.
 """

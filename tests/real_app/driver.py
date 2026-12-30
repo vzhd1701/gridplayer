@@ -2,7 +2,7 @@
 
 A scenario is a function that takes a Driver; tests/real_app/run.py starts
 the app in a process of its own and hands it one. Everything here runs in
-that process. See AGENTS.md, "Driving the real app".
+that process. See .claude/skills/real-app/SKILL.md.
 """
 
 import json

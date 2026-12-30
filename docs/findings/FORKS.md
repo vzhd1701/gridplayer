@@ -1,7 +1,7 @@
 # What the forks of GridPlayer do
 
 Read 2026-12-23, to see what a plugin would have to be able to do. The plugins there are now came of it: opening
-copied links is Owlz71's idea. Taking anything over credits its author (`AGENTS.md`, Credit).
+copied links is Owlz71's idea. Taking anything over credits its author (`AGENTS.md`, Commits).
 
 GitHub lists 217 forks, 6 of them gone. 34 have commits of their own; read by their commits and diffs, nothing run.
 Left out below: three of no use here (a licence badge, a renamed file, a revert).

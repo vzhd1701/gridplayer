@@ -186,7 +186,8 @@ Each with why. "Your call" in the log marks the ones the user made.
 
 ## Traps
 
-What cost time to find, for whoever works on this next. The rules are in `AGENTS.md`.
+What cost time to find, for whoever works on this next. The rules are in
+`.claude/skills/vlc-mpv/SKILL.md`.
 
 - mpv waits 200 ms for a frame it announced to be rendered, then drops it without a word. A paused cell could lose its
   only frame: the renderer draws again when an update is over 150 ms old with no frame in it.
