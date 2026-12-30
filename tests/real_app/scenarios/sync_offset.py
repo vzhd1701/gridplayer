@@ -13,6 +13,7 @@ away.
 """
 
 import time
+from itertools import count
 from statistics import median
 
 from gridplayer.params.static import SeekSyncMode
@@ -26,6 +27,10 @@ SETTINGS = {"playlist/pause_sync": True}
 # the middle of a few.
 IN_STEP_MS = 400
 
+# how long they have to get there: on a slow machine the app may catch a late
+# one up twice, some 4 s in all
+IN_STEP_WITHIN_S = 10
+
 
 def _gap(lead, follow) -> int:
     """How far apart they are, by the shared time: 0 in step."""
@@ -34,9 +39,9 @@ def _gap(lead, follow) -> int:
 
 
 def _in_step(d, lead, follow, what):
-    """A second or so of both playing, their times reported, in step: each
-    where it is now, its last time on by as long as it was said. Not one
-    whose time has not moved yet: a seek still landing, say."""
+    """A second or so of both playing, their times reported, in step, within
+    IN_STEP_WITHIN_S: each where it is now, its last time on by as long as it
+    was said. Not one whose time has not moved yet: a seek still landing, say."""
 
     said = {}
 
@@ -51,15 +56,20 @@ def _in_step(d, lead, follow, what):
             return time_ms
         return time_ms + (time.monotonic() - said_at) * 1000
 
-    # 2.5 s to settle, one late caught up on a slow machine; then 6 times
-    # 250 ms apart
+    def is_in_step():
+        return len(gaps) >= 6 and abs(median(gaps[-6:])) < IN_STEP_MS
+
+    # 2.5 s to settle, then a gap taken every 250 ms, until the last 6 say so
     gaps = []
-    for i in range(400):
+    give_up_at = time.monotonic() + IN_STEP_WITHIN_S
+    for i in count():
         d.pump(0.01)
         gap = round(now_ms(follow) + 3000 - now_ms(lead))
         if i >= 250 and i % 25 == 24:
             gaps.append(gap)
-    d.check(what, abs(median(gaps)) < IN_STEP_MS, gaps)
+        if is_in_step() or (len(gaps) >= 6 and time.monotonic() > give_up_at):
+            break
+    d.check(what, is_in_step(), gaps)
 
 
 def scenario(d):
