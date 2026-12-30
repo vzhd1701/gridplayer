@@ -30,6 +30,7 @@ from gridplayer.utils.drop_zone import (
     DropZone,
     adds_to_list,
     indicator_for,
+    is_gone,
     zone_at,
 )
 from gridplayer.utils.media_lists.files import (
@@ -62,6 +63,7 @@ class DragNDropManager(ManagerBase):
         ("set_drag_ui", "video_blocks.cmd_set_drag_ui"),
         ("set_drag_ui", "window_state.activate_window"),
         ("set_drag_ui", "active_block.update_active_under_mouse"),
+        ("video_blocks.videos_removed", "forget_closed"),
     )
 
     event_filters = (
@@ -86,6 +88,10 @@ class DragNDropManager(ManagerBase):
         self._drop_is_add_to_list = False
         self._source_block: VideoBlock | None = None
 
+        # the cell of this player dragged last, by its id: closed by now, it
+        # is still not one from another player
+        self._dragged_id: str | None = None
+
         # Overlay Tool windows (and overlay ↔ player) emit DragLeave before
         # the next target's DragEnter. End drag UI on the next tick so a
         # cancel / leave-window still resets chrome and glyphs.
@@ -99,6 +105,21 @@ class DragNDropManager(ManagerBase):
         once that is over."""
 
         self._drag_start_position = None
+
+    def forget_closed(self, closed: list[VideoBlock]) -> None:
+        """The cell dragged can close in the middle of it, its video over: it's
+        to be deleted. The one under the pointer too, see is_gone."""
+
+        if self._source_block not in closed:
+            return
+
+        self._source_block = None
+
+        # one of Qt's own goes on till let go of, with nothing to drop
+        if self._is_fake_drag_active:
+            # the button is still held
+            self._is_swallow_click_after_fake_drag = True
+            self._cancel_fake_drag()
 
     @property
     def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
@@ -231,8 +252,10 @@ class DragNDropManager(ManagerBase):
             return None
 
         self._drag_start_position = None
+        dragged = block.drag_data
+        self._dragged_id = dragged.id
         drag = QDrag(self.parent())
-        drag.setMimeData(cell_mime_data(block.drag_data, block.media_list))
+        drag.setMimeData(cell_mime_data(dragged, block.media_list))
         return drag
 
     # --- Fake drag (Linux xcb / XWayland) ---
@@ -404,8 +427,21 @@ class DragNDropManager(ManagerBase):
         if not extract_mime_uris(drag_data) and not mime_has_video(drag_data):
             return False
 
+        video = extract_mime_video(drag_data)
+        if video is not None and self._is_own_closed(video):
+            return False
+
         event.acceptProposedAction()
         return True
+
+    def _is_own_closed(self, dragged: VideoBlockMime) -> bool:
+        """Whether what is dragged is a cell of this player that closed
+        meanwhile."""
+
+        return (
+            dragged.id == self._dragged_id
+            and self._ctx.video_blocks.by_id(dragged.id) is None
+        )
 
     def _dropped_video(
         self, mime_data: QMimeData
@@ -470,6 +506,9 @@ class DragNDropManager(ManagerBase):
 
         if src_video:
             self._drop_on_layout([], src_video, dst, zone, is_replace)
+            return
+
+        if self._is_own_closed(dropped_video):
             return
 
         self._log.debug("Dropped video from another instance")
@@ -676,5 +715,6 @@ class DragNDropManager(ManagerBase):
             self._drop_block is not None
             and self._drop_block is not block
             and self._drop_block is not self._source_block
+            and not is_gone(self._drop_block)
         ):
             self._drop_block.set_drop_indicator(DropIndicator.NONE)

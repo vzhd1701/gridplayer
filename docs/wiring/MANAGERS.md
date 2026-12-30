@@ -248,6 +248,7 @@ video_blocks.videos_reloaded
 
 video_blocks.videos_removed
     1. active_block.forget_closed
+    2. drag_n_drop.forget_closed
 
 video_driver.crashed
     1. dialogs.player_crashed

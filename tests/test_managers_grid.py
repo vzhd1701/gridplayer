@@ -2,9 +2,11 @@ import contextlib
 from types import SimpleNamespace
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from gridplayer.models.grid_state import GridCell, GridState
+from gridplayer.models.video import Video
 from gridplayer.params.static import GridMode
 from gridplayer.player.managers.grid import GridManager
 from gridplayer.player.managers.grid_history import UNDO_LIMIT
@@ -12,7 +14,9 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import GridLayout, Weights
 from gridplayer.utils.layout.flow_layout import FlowMode
+from gridplayer.widgets.empty_cell import EmptyCell
 from tests.support.blocks import CellIds, Cells
+from tests.support.files import touch
 from tests.support.managers import app_closing_quietly
 
 
@@ -932,6 +936,37 @@ def test_a_video_added_after_another_in_a_fixed_grid():
     manager.add_video_after("C", SimpleNamespace(video_id="A"))
 
     assert manager.fixed.layout.order() == ["A", "C", "B"]
+
+
+@pytest.mark.parametrize("is_replace", [False, True])
+def test_what_was_dropped_on_a_cell_closed_since_goes_where_there_is_room(
+    make_video_block, mocker, tmp_path, is_replace
+):
+    """As a folder dropped was read, or the viewer was asked how to add it."""
+
+    manager = _adding(_make_grid_manager(["B"]))
+    _fixed_two_in_three(manager)
+    manager.fixed.layout.replace_id("A", None)
+    closed = make_video_block()
+    closed.set_video(Video(uri=touch(tmp_path, "a.mp4")[0]))
+    closed._is_closing = True
+    set_video = mocker.patch.object(closed, "set_video")
+
+    manager.cmd_layout_drop(["C"], None, closed, DropZone.CENTER, is_replace)
+
+    assert manager.fixed.layout.order() == ["C", "B"]
+    set_video.assert_not_called()
+
+
+def test_what_was_dropped_on_an_empty_cell_made_anew_goes_where_there_is_room():
+    manager = _adding(_make_grid_manager(["A", "B"]))
+    _fixed_two_in_three(manager)
+    empty = EmptyCell(parent=None)
+    sip.delete(empty)
+
+    manager.cmd_layout_drop(["C"], None, empty, DropZone.CENTER, False)
+
+    assert manager.fixed.layout.order() == ["A", "B", "C"]
 
 
 def test_a_video_dropped_back_on_itself_keeps_reorder_to_fit():

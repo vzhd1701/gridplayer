@@ -47,7 +47,7 @@ from gridplayer.params.static import (
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.drop_zone import DropZone, adds_to_list
+from gridplayer.utils.drop_zone import DropZone, adds_to_list, is_gone
 from gridplayer.utils.errors.network_errors import log_failure
 from gridplayer.utils.media_lists import list_formats
 from gridplayer.utils.media_lists.files import extract_mime_uris
@@ -1001,10 +1001,14 @@ class AddVideosManager(ManagerBase):
         groups: list[Group],
         choice: AddMode | str,
     ) -> None:
+        target = _cell_dropped_on(request.drop)
+
+        if choice == _ADD_TO_CELL and target is None:
+            # closed as the viewer was asked: played one after another still
+            choice = AddMode.ONE_CELL
+
         if choice == _ADD_TO_CELL:
-            drop = there(request.drop, "Nothing was dropped")
-            # onto a cell with a video, else this is not among the choices
-            self._add_to_cell(cast("VideoBlock", drop.dst), groups)
+            self._add_to_cell(there(target, "Nothing was dropped on"), groups)
             is_opened = True
         else:
             is_opened = self._open_in_cells(
@@ -1370,9 +1374,9 @@ def _waiting_video(uri: str) -> Video | None:
 
 def _cell_dropped_on(drop: _Drop | None) -> VideoBlock | None:
     """The cell with a video things were dropped on, None for none, or for
-    an empty one."""
+    an empty one, or one closed since."""
 
-    if drop is None or drop.dst is None:
+    if drop is None or drop.dst is None or is_gone(drop.dst):
         return None
 
     if getattr(drop.dst, "is_empty_cell", False):

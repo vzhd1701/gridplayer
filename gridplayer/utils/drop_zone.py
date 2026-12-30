@@ -1,5 +1,7 @@
 from enum import Enum, auto
 
+from PyQt6 import sip
+
 from gridplayer.params.static import GridMode
 
 
@@ -82,22 +84,29 @@ def insert_index(dst_index: int, zone: DropZone) -> int:
     return dst_index
 
 
+def is_gone(cell: object) -> bool:
+    """Whether a cell something was held over, or dropped on, is there no more: a
+    video's closed since, or an empty one, made anew each time the grid is laid
+    out. Asked before anything else of it: a deleted one raises."""
+
+    if isinstance(cell, sip.simplewrapper) and sip.isdeleted(cell):
+        return True
+
+    return getattr(cell, "is_closing", False)
+
+
 def adds_to_list(cell: object, zone: DropZone | None, is_replace: bool) -> bool:
     """Whether files dropped on a cell go on the list it plays, rather than
     into cells of their own: dropped in its middle, not to replace its
     video, on a cell playing a list that takes more. A list linked to its
     source has what the source has and nothing else."""
 
-    if cell is None or zone != DropZone.CENTER or is_replace:
+    if cell is None or is_gone(cell) or zone != DropZone.CENTER or is_replace:
         return False
 
     media_list = getattr(cell, "media_list", None)
 
-    return (
-        media_list is not None
-        and not media_list.is_linked
-        and not getattr(cell, "is_closing", False)
-    )
+    return media_list is not None and not media_list.is_linked
 
 
 def indicator_for(

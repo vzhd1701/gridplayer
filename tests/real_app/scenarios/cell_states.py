@@ -1,14 +1,24 @@
 """What a cell that failed, or closed, leaves behind. A link whose server went away, and
 is back: played again in every way there is, it plays in the end, by one load. And with
-nothing playing the computer may sleep, and Play / Pause All plays."""
+nothing playing the computer may sleep, and Play / Pause All plays. One that closes in
+the middle of a drag is gone from it."""
 
 import gc
+import shutil
 import threading
 
-from gridplayer.player.managers import window_state
+from PyQt6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PyQt6.QtGui import QDrag, QDragEnterEvent, QDragMoveEvent, QDropEvent
+
+from gridplayer.models.grid_state import GridState
+from gridplayer.params.static import AddMode, DropAction, GridMode
+from gridplayer.player.managers import add_videos, window_state
+from gridplayer.playlist_settings import PlaylistSettings
+from gridplayer.settings import Settings
 from gridplayer.utils.system.keepawake import KeepAwakeMode
 from tests.real_app.driver import RangesHandler
 from tests.real_app.support.cells import click_overlay
+from tests.real_app.support.mouse import drag
 
 SETTINGS = {
     "video_defaults/network_retry_mode": "times",
@@ -275,6 +285,145 @@ def _a_stream_resized_as_it_reconnects(d):
     )
 
 
+def _ends_and_closes(d, cell):
+    """By itself, as it does for a viewer who has it set to."""
+
+    d.act(cell, "playback.when_finished.close")
+    cell.manual_seek("seek.to", cell.video_driver.length - 700)
+    d.wait_until(lambda: cell not in d.cells, "it closes at its end", 15)
+    # and is deleted
+    d.pump(0.3)
+
+
+def _two_playing(d):
+    d.managers.video_blocks.close_all()
+    d.open(*d.media.clips[:2])
+
+    return d.wait_for_cell("a.mp4"), d.wait_for_cell("b.mp4")
+
+
+def _over(d, kind, cell, mime, action=Qt.DropAction.CopyAction):
+    """What is dragged, over the middle of a cell, as the player's window has it."""
+
+    at = cell.mapTo(d.player, cell.rect().center())
+    if kind is QDropEvent:
+        at = QPointF(at)
+    event = kind(
+        at, action, mime, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    )
+    d.app.sendEvent(d.player, event)
+    d.pump(0.1)
+
+
+def _files_dragged_over_one_that_closes(d):
+    one, other = _two_playing(d)
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(d.media.clips[2]))])
+    _over(d, QDragEnterEvent, one, mime)
+    d.check("it is over the one", d.managers.drag_n_drop._drop_block is one)
+
+    _ends_and_closes(d, one)
+    _over(d, QDragMoveEvent, other, mime)
+    d.check("it goes on over the other", d.managers.drag_n_drop._drop_block is other)
+    _over(d, QDropEvent, other, mime)
+
+    d.wait_until(lambda: len(d.cells) == 2, "the file is added")
+    d.check_soon("the drag is over", lambda: not d.ctx.is_drag_ui)
+
+
+def _files_dragged_over_an_empty_cell(d):
+    """Another cell closing, a fixed grid has its empty ones made anew."""
+
+    one, other = _two_playing(d)
+    d.managers.grid.apply_grid_config(
+        GridState(mode=GridMode.FIXED, rows=1, cols=3, preallocate=True)
+    )
+    d.wait_until(lambda: d.managers.grid.fixed.empty_cells, "a cell is empty")
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(d.media.clips[2]))])
+    (empty,) = d.managers.grid.fixed.empty_cells
+    _over(d, QDragEnterEvent, empty, mime)
+    d.check("it is over the empty one", d.managers.drag_n_drop._drop_block is empty)
+
+    _ends_and_closes(d, one)
+    d.check("that one is made anew", empty not in d.managers.grid.fixed.empty_cells)
+    _over(d, QDragMoveEvent, other, mime)
+    d.check("it goes on over the other", d.managers.drag_n_drop._drop_block is other)
+    _over(d, QDropEvent, other, mime)
+
+    d.wait_until(lambda: len(d.cells) == 2, "the file is added")
+    d.managers.video_blocks.close_all()
+    d.managers.grid.apply_grid_config(GridState(mode=GridMode.AUTO_ROWS))
+
+
+def _files_dropped_on_a_cell_gone_once_read(d, on_empty):
+    """A folder slow to read, a cell for each file of it."""
+
+    one, _other = _two_playing(d)
+    dst = one
+    if on_empty:
+        d.managers.grid.apply_grid_config(
+            GridState(mode=GridMode.FIXED, rows=2, cols=2, preallocate=True)
+        )
+        d.wait_until(lambda: d.managers.grid.fixed.empty_cells, "a cell is empty")
+        dst = d.managers.grid.fixed.empty_cells[0]
+    PlaylistSettings().set("playlist/add_mode", AddMode.CELL_PER_FILE)
+    PlaylistSettings().set("playlist/drop_action_external", DropAction.REPLACE)
+    folder = d.out / "two files"
+    folder.mkdir(exist_ok=True)
+    for clip in d.media.clips[:2]:
+        shutil.copy(clip, folder / f"new {clip.name}")
+    read, let_go = add_videos.expand_inputs, threading.Event()
+
+    def slowly(*args, **kwargs):
+        let_go.wait(20)
+        return read(*args, **kwargs)
+
+    mime = QMimeData()
+    mime.setUrls([QUrl.fromLocalFile(str(folder))])
+    add_videos.expand_inputs = slowly
+    try:
+        _over(d, QDragEnterEvent, dst, mime)
+        _over(d, QDropEvent, dst, mime)
+        d.wait_until(lambda: d.managers.add_videos._is_reading, "it is read")
+        _ends_and_closes(d, one)
+    finally:
+        let_go.set()
+        add_videos.expand_inputs = read
+
+    d.wait_until(lambda: len(d.cells) == 3, "both files are added")
+    d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "all play")
+    d.managers.video_blocks.close_all()
+    d.managers.grid.apply_grid_config(GridState(mode=GridMode.AUTO_ROWS))
+
+
+def _a_cell_dragged_that_closes(d):
+    # Linux has a drag of the app's own but for this
+    Settings().set("internal/force_native_drag_events", True)
+    one, other = _two_playing(d)
+    dragged = []
+
+    def held(drag, *_args):
+        """The system's own loop, till let go of: videos play on in it."""
+
+        dragged.append(drag)
+        _ends_and_closes(d, one)
+        _over(d, QDragMoveEvent, other, drag.mimeData())
+        _over(d, QDropEvent, other, drag.mimeData())
+        return Qt.DropAction.MoveAction
+
+    exec_, QDrag.exec = QDrag.exec, held
+    try:
+        start = one.mapToGlobal(one.rect().center())
+        drag(d, start, start + QPoint(60, 0))
+    finally:
+        QDrag.exec = exec_
+
+    d.check("it was dragged", len(dragged) == 1, len(dragged))
+    d.check("the drag is over", not d.ctx.is_drag_ui)
+    d.stays("it does not come back", lambda: d.cells == [other], 1, len(d.cells))
+
+
 def _is_kept_awake(d) -> bool:
     return d.managers.screensaver.keepawake.mode is not KeepAwakeMode.NONE
 
@@ -352,6 +501,11 @@ def scenario(d):
     d.part(_tried_again_as_its_list_is_to_go_on)
     d.part(_a_stopped_stream)
     d.part(_a_stream_resized_as_it_reconnects)
+    d.part(_files_dragged_over_one_that_closes)
+    d.part(_files_dragged_over_an_empty_cell)
+    d.part(_files_dropped_on_a_cell_gone_once_read, False)
+    d.part(_files_dropped_on_a_cell_gone_once_read, True)
+    d.part(_a_cell_dragged_that_closes)
     d.part(_the_last_one_closed)
     d.part(_one_failed_the_rest_paused)
     d.part(_all_reloaded)

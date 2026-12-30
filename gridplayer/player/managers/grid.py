@@ -24,7 +24,7 @@ from gridplayer.player.managers.grid_kind import GridKind
 from gridplayer.player.managers.tiled_grid import TiledGrid
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.drop_zone import DropZone
+from gridplayer.utils.drop_zone import DropZone, is_gone
 from gridplayer.utils.layout import (
     EVEN,
     FULL_BOX,
@@ -1028,6 +1028,11 @@ class GridManager(ManagerBase):
         zone: DropZone | None,
         is_replace: bool,
     ) -> None:
+        # since they were dropped on it, as they were read or the viewer was
+        # asked: they go where there is room
+        if is_gone(dst):
+            dst = zone = None
+
         dst_id = getattr(dst, "video_id", None) if dst is not None else None
         row, col = None, None
         # Empty cells have no id; only then ask the view for coordinates.

@@ -2,6 +2,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QUrl
 from PyQt6.QtGui import QDragMoveEvent, QDropEvent, QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QWidget
@@ -14,6 +15,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.drag_n_drop import drop_is_replace
 from gridplayer.utils.drop_zone import DropIndicator, DropZone
 from gridplayer.utils.media_lists.files import LIST_MIME, VIDEO_MIME
+from gridplayer.widgets.empty_cell import EmptyCell
 from tests.support.files import touch
 from tests.support.managers import app_of
 from tests.support.pointer import FakeCursor
@@ -262,7 +264,9 @@ def linux_drag(mocker, delete_after):
         manager.mousePressEvent(_left_press())
         return manager.mouseMoveEvent(_left_move((60, 20), (560, 520)))
 
-    yield SimpleNamespace(drag=drag, qdrag=qdrag, cell=cell, drag_ui=drag_ui)
+    yield SimpleNamespace(
+        manager=manager, drag=drag, qdrag=qdrag, cell=cell, drag_ui=drag_ui
+    )
 
     # the pointer as it was, should the drag be still going
     manager.keyPressEvent(_key_press(Qt.Key.Key_Escape))
@@ -817,6 +821,96 @@ class TestLetGoOf:
         manager._app.grid.cmd_layout_drop.assert_called_once_with(
             [], block, manager.cell, DropZone.BEFORE, False
         )
+
+    def test_a_cell_of_this_player_closed_meanwhile_is_not_opened_again(
+        self, manager, delete_after
+    ):
+        block = delete_after(_Cell())
+        block.media_list = None
+        mime = manager._make_qdrag(block).mimeData()
+
+        self._drop(manager, mime)
+
+        manager._app.grid.cmd_layout_drop.assert_not_called()
+
+
+class TestACellClosedInADrag:
+    """By itself, its video over: it's deleted, and nothing may touch it."""
+
+    def test_the_one_under_the_pointer_is_forgotten(self, delete_after):
+        manager, _parent = _make_manager()
+        manager._ctx.is_drag_ui = True
+        closed, other = delete_after(_Cell()), delete_after(_Cell())
+        manager._set_hover(closed, DropZone.BEFORE, False, False, False)
+        marks = list(closed.shown)
+
+        closed.is_closing = True
+        manager._set_hover(other, DropZone.BEFORE, False, False, False)
+
+        assert closed.shown == marks
+        assert other.shown == [DropIndicator.ARROW_LEFT]
+
+    def test_an_empty_one_under_the_pointer_made_anew(self, delete_after):
+        """As the grid is, a cell in it closed."""
+
+        manager, _parent = _make_manager()
+        empty, other = EmptyCell(parent=None), delete_after(_Cell())
+        manager._set_hover(empty, DropZone.CENTER, False, False, False)
+
+        sip.delete(empty)
+        manager._set_hover(other, DropZone.BEFORE, False, False, False)
+
+        assert other.shown == [DropIndicator.ARROW_LEFT]
+
+    def test_the_one_dragged_ends_a_drag_of_ours(self, linux_drag):
+        linux_drag.drag()
+
+        linux_drag.manager.forget_closed([linux_drag.cell])
+
+        assert QApplication.overrideCursor() is None
+        assert linux_drag.drag_ui == [True, False]
+        assert linux_drag.cell.shown == [DropIndicator.SOURCE]
+        # let go of over another video, it is no click on it
+        release = QMouseEvent(
+            QEvent.Type.MouseButtonRelease,
+            QPointF(1, 1),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        assert linux_drag.manager.handle_fake_drag_click(release)
+
+    def test_the_one_dragged_leaves_one_of_qts_to_end_as_it_is_let_go(self, linux_drag):
+        Settings().set("internal/force_native_drag_events", True)
+        cell, manager = linux_drag.cell, linux_drag.manager
+        linux_drag.qdrag.return_value.exec.side_effect = lambda: manager.forget_closed(
+            [cell]
+        )
+
+        linux_drag.drag()
+
+        assert linux_drag.drag_ui == [True, False]
+        assert cell.shown == [DropIndicator.SOURCE]
+
+    def test_the_one_dragged_can_be_dropped_nowhere(self, delete_after):
+        manager, _parent = _make_manager()
+        manager._ctx.video_blocks = SimpleNamespace(by_id={}.get)
+        closed, other = delete_after(_Cell()), delete_after(_Cell())
+        manager._app.grid.get_cell_at = lambda _pos: other
+        drag = manager._make_qdrag(closed)
+
+        manager.dragMoveEvent(
+            QDragMoveEvent(
+                other.at(DropZone.CENTER),
+                Qt.DropAction.CopyAction,
+                drag.mimeData(),
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+            other,
+        )
+
+        assert other.shown == []
 
 
 def test_escape_ends_a_drag_and_nothing_is_moved(mocker, delete_after):
