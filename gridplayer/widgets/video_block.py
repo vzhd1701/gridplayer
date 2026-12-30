@@ -484,7 +484,9 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     @while_loading
     def reload(self) -> None:
+        # nothing counted down to is to come over it
         self.recovery.stop_retry_countdown()
+        self.recovery.stop_skip()
         self.stream.stop_adapting()
 
         self.load = VideoLoad()
@@ -1903,7 +1905,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             return
 
         # a click on a picture that stays; a cell loading or failed still
-        # takes it (a failed one tries again), the others following
+        # takes it, for the others to follow: a failed one stays as it is
         if self.is_still and not self.is_pausable:
             return
 

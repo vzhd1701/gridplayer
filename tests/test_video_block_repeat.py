@@ -340,6 +340,10 @@ def test_switch_video_stopped_same_file_loads(mocker):
     block.is_local_file = True
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = False
+    block.is_error = False
+    block.has_driver = False
+    block._is_state_change_in_progress = False
+    block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
     block.navigation = NavigationControl(block)
 

@@ -2,9 +2,13 @@
 is back: played again in every way there is, it plays in the end, by one load. And with
 nothing playing the computer may sleep, and Play / Pause All plays."""
 
+import gc
+import threading
+
 from gridplayer.player.managers import window_state
 from gridplayer.utils.system.keepawake import KeepAwakeMode
 from tests.real_app.driver import RangesHandler
+from tests.real_app.support.cells import click_overlay
 
 SETTINGS = {
     "video_defaults/network_retry_mode": "times",
@@ -104,6 +108,102 @@ def _play_all_as_it_reconnects(d):
     d.check("it plays still", cell.is_video_initialized)
 
 
+def _the_one_of_a_list(d):
+    """Its link in a list of its own, from a server up or not."""
+
+    d.managers.video_blocks.close_all()
+
+    class Server(_Server):
+        """Up or not on its own."""
+
+    link = f"{d.serve_with_ranges(d.media.folder, Server)}/a.mp4"
+    a_list = d.out / "one.m3u"
+    a_list.write_text(f"#EXTM3U\n#EXTINF:-1,Only\n{link}\n", encoding="utf-8")
+    d.open(a_list)
+    d.wait_until(lambda: len(d.cells) == 1 and d.cells[0].has_video, "it is there")
+
+    return d.cells[0], Server
+
+
+def _mpv_players() -> list:
+    return [
+        thing
+        for thing in gc.get_objects()
+        if type(thing).__name__ == "MpvPlayer" and not thing._is_closing
+    ]
+
+
+def _next_as_it_loads(d):
+    """With nothing else to go to: the one load goes on."""
+
+    asked, let_go = threading.Event(), threading.Event()
+
+    class Slow(RangesHandler):
+        def do_GET(self):
+            # a player's: what looks the link up asks for no range
+            if self.headers.get("Range"):
+                asked.set()
+                let_go.wait(20)
+            super().do_GET()
+
+    d.managers.video_blocks.close_all()
+    d.wait_until(lambda: not _mpv_players(), "no player is left from before")
+    link = f"{d.serve_with_ranges(d.media.folder, Slow)}/a.mp4"
+    a_list = d.out / "slow.m3u"
+    a_list.write_text(f"#EXTM3U\n#EXTINF:-1,Only\n{link}\n", encoding="utf-8")
+    d.open(a_list)
+    d.wait_until(asked.is_set, "the player asks for it")
+    cell = d.cells[0]
+    d.check("it is loading", cell.is_loading)
+
+    loads = _loads_of(cell)
+    d.act(cell, "navigation.next_file")
+    let_go.set()
+
+    d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+    d.check("not loaded over", not loads, loads)
+    d.check("no more than one player", len(_mpv_players()) <= 1, len(_mpv_players()))
+
+    d.managers.video_blocks.close_all()
+    d.check_soon("none plays on once closed", lambda: not _mpv_players())
+
+
+def _next_once_it_failed(d):
+    cell, server = _the_one_of_a_list(d)
+    cell.recovery.set_retry_times(1)
+    cell.recovery.set_fail_wait(1)
+    d.wait_until(lambda: cell.is_error, "it gives up", 30)
+    server.is_up = True
+    d.stays("its list, with nothing else, leaves it", lambda: cell.is_error, 3)
+
+    d.act(cell, "navigation.next_file")
+
+    d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+    d.check("it is not paused", not cell.video_params.is_paused)
+
+
+def _tried_again_as_its_list_is_to_go_on(d):
+    """The item asked for is played, not the next one."""
+
+    d.managers.video_blocks.close_all()
+    broken = d.out / "later_mended.mp4"
+    broken.write_bytes(b"not a video" * 500)
+    a_list = d.out / "two.m3u"
+    a_list.write_text(f"{broken}\n{d.media.clips[1]}\n", encoding="utf-8")
+    d.open(a_list)
+    d.wait_until(lambda: d.cells and d.cells[0].is_error, "the first fails", 30)
+    cell = d.cells[0]
+    # as long as it takes to be seen, from now
+    cell.recovery.set_fail_wait(2)
+    d.check("its list is to go on", cell.recovery.is_skip_counting)
+    broken.write_bytes(d.media.clips[0].read_bytes())
+
+    click_overlay(d, cell, "retry_button")
+
+    d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+    d.stays("it is the one tried again", lambda: cell.video_params.uri == broken, 3)
+
+
 def _is_kept_awake(d) -> bool:
     return d.managers.screensaver.keepawake.mode is not KeepAwakeMode.NONE
 
@@ -176,6 +276,9 @@ def scenario(d):
     d.part(_stop_then_play)
     d.part(_stop_then_play_all)
     d.part(_play_all_as_it_reconnects)
+    d.part(_next_as_it_loads)
+    d.part(_next_once_it_failed)
+    d.part(_tried_again_as_its_list_is_to_go_on)
     d.part(_the_last_one_closed)
     d.part(_one_failed_the_rest_paused)
     d.part(_all_reloaded)

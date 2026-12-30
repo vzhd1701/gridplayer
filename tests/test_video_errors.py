@@ -1052,6 +1052,83 @@ class TestOnTheCell:
         assert block.is_loading
         assert told[-1] is True
 
+    def test_gone_to_again_as_it_loads_it_is_not_loaded_over(
+        self, make_cell, looked_up
+    ):
+        """Next with nothing else to go to. On MPV the first player was left
+        behind, playing on with every cell closed."""
+
+        link = "https://site.example/watch"
+        block = make_cell(link, network_retry_mode=NetworkRetryMode.OFF)
+        wait_until(lambda: block.is_error)
+        block.reload()
+        wait_until(lambda: looked_up == [link, link])
+        load = block.load
+
+        block.navigation.switch_to(link)
+
+        assert block.load is load
+        # opened paused, it was asked for
+        assert not block.is_paused_soon
+
+    def test_gone_to_again_once_failed_it_is_tried_again(self, make_cell, looked_up):
+        """Next with nothing else to go to did nothing."""
+
+        link = "https://site.example/watch"
+        block = make_cell(
+            link, network_retry_mode=NetworkRetryMode.OFF, current_position=5000
+        )
+        wait_until(lambda: block.is_error)
+
+        block.navigation.switch_to(link)
+
+        assert block.is_loading
+        assert not block.video_params.is_paused
+        assert block.video_params.current_position == 0
+        wait_until(lambda: looked_up == [link, link])
+
+    def test_the_one_item_of_a_list_failed_is_left_as_it_is(self, make_cell, tmp_path):
+        """Its list goes on to nothing else: loaded again by itself, one that plays
+        for a moment and breaks would be for ever, from the start each time."""
+
+        file = tmp_path / "a.mp4"
+        file.touch()
+        lists = MediaListsRegistry()
+        media_list = lists.add(MediaList(items=[ListItem(uri=file)]))
+        block = make_cell(
+            file,
+            media_list=media_list,
+            lists=lists,
+            end_action=VideoEndAction.NEXT_FILE,
+            list_fail_wait_sec=0,
+        )
+        assert block.is_video_initialized
+        block.video_params.current_position = 5000
+        load = block.load
+
+        block.video_driver_error("Player error")
+        assert block.recovery.is_skip_counting
+        wait_until(lambda: not block.recovery.is_skip_counting)
+
+        assert block.is_error
+        assert block.load is load
+        assert block.video_params.current_position == 5000
+        assert block.video_params.is_paused
+
+        block.navigation.next()
+
+        assert not block.is_error
+        assert block.load is not load
+
+    def test_tried_again_its_list_goes_on_past_it_no_more(self, make_cell, tmp_path):
+        """It did, over the video loading."""
+
+        block, _ = _failed_list_item(make_cell, tmp_path)
+
+        block.reload()
+
+        assert not block.recovery.is_skip_counting
+
     def test_closed_it_loads_nothing_more(self, make_cell, mocker):
         """Play All reaches a cell till Qt deletes it."""
 

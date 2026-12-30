@@ -100,6 +100,7 @@ class RecoveryControl(VideoBlockPart):
         self._skip_timer.setSingleShot(True)
         self._skip_timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._skip_timer.timeout.connect(self._skip)
+        self._is_skipping = False
 
         # the note under a failed item's card counting down to the next one;
         # precise, as the wait it counts down: a coarse timer on Linux runs
@@ -288,6 +289,12 @@ class RecoveryControl(VideoBlockPart):
     @property
     def is_skip_counting(self) -> bool:
         return self._skip_timer.isActive()
+
+    @property
+    def is_skipping(self) -> bool:
+        """Its list going on by itself past the item failed, this moment."""
+
+        return self._is_skipping
 
     def stop_skip(self) -> None:
         """Go on to no other item: the viewer did something else."""
@@ -635,8 +642,12 @@ class RecoveryControl(VideoBlockPart):
 
         # along the list the way it goes by itself; on to the next where it
         # doesn't
-        if not self._block.ending.step_on(self._block.video_params.end_action):
-            self._block.navigation.next(is_end=True)
+        self._is_skipping = True
+        try:
+            if not self._block.ending.step_on(self._block.video_params.end_action):
+                self._block.navigation.next(is_end=True)
+        finally:
+            self._is_skipping = False
 
         # failed still, with nowhere to go on to
         self._block.is_meant_to_play_change.emit()

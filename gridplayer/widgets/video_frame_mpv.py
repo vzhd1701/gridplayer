@@ -359,6 +359,11 @@ class VideoDriverMpv(VideoDriverBase):
     def load_video(self, media_input: MediaInput) -> None:
         self._log.info(f"Loading {media_input.uri}")
 
+        if self._player is not None:
+            # left behind, it would play on with no cell to stop it
+            self._log.error("Loading over a video, which is let go of")
+            self.cleanup_start()
+
         self._time_ms = None
 
         try:

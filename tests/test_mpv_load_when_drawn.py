@@ -23,6 +23,27 @@ def test_a_frame_on_a_drawing_surface_reports_the_load():
     driver._report_load.assert_called_once()
 
 
+def test_a_load_over_another_lets_the_first_player_go():
+    """Left behind, it played on, heard and with no cell to stop it."""
+
+    driver = _driver()
+    driver._player = MagicMock()
+
+    VideoDriverMpv.load_video(driver, MagicMock())
+
+    done = [name for name, *_ in driver.mock_calls]
+    assert done.index("cleanup_start") < done.index("_new_player")
+
+
+def test_the_first_load_lets_nothing_go():
+    driver = _driver()
+    driver._player = None
+
+    VideoDriverMpv.load_video(driver, MagicMock())
+
+    driver.cleanup_start.assert_not_called()
+
+
 def test_a_frame_waits_for_its_surface_to_draw():
     driver = _driver(is_drawing=False)
 

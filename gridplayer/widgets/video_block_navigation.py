@@ -756,7 +756,21 @@ class NavigationControl(VideoBlockPart):
             if self._block.is_video_initialized:
                 self._block.seek.to_loop_start()
                 return
-            self._block.load_and_play()
+
+            if self._block.is_error:
+                # its list has nothing else: tried again by itself, it could
+                # be for ever
+                if self._block.recovery.is_skipping:
+                    return
+
+                # tried again, from its start as another would be played
+                self._block.video_params.current_position = 0
+                self._block.video_params.playback_state = VideoInitialState.PLAYING
+                self._block.reload()
+                return
+
+            # one loading already plays once it is up
+            self._block.set_own_pause(False)
             return
 
         self._block.bookmarker.close_manager()
