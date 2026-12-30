@@ -309,8 +309,11 @@ class StreamControl(VideoBlockPart):
 
         A dubbed stream is served one language at a time, so another one
         means fetching the ladder again rather than reaching for a track
-        that was never handed over.
+        that was never handed over. Stopped, it is for when it plays.
         """
+
+        if self._block.is_stopped:
+            return
 
         if (
             not self._block.streams
@@ -326,9 +329,7 @@ class StreamControl(VideoBlockPart):
         # longer holds the rung the timer was comparing against
         self._adapt_timer.stop()
 
-        self._block.reset(is_link_kept=True)
-
-        self.load_quality(self._block.video_params.stream_quality)
+        self._open_again(self._block.video_params.stream_quality)
 
     @while_loading
     @only_streamable
@@ -339,9 +340,26 @@ class StreamControl(VideoBlockPart):
         # picking a rung by hand calls off whatever the pane was about to do
         self._adapt_timer.stop()
 
-        self._block.reset(is_link_kept=True)
+        if self._block.is_stopped:
+            # for when it plays
+            self._block.video_params.stream_quality = quality
+            return
 
+        self._open_again(quality)
+
+    def _open_again(self, quality: str) -> None:
+        """The stream of the link already resolved, in a player started
+        afresh."""
+
+        # nothing counted down to is to come over it
+        self._block.recovery.stop_retry_countdown()
+        self._block.recovery.stop_skip()
+
+        self._block.reset(is_link_kept=True)
         self.load_quality(quality)
+
+        # one that failed is loading again
+        self._block.is_meant_to_play_change.emit()
 
     @property
     def quality_playing(self) -> str | None:
@@ -512,12 +530,17 @@ class StreamControl(VideoBlockPart):
         if self._block.video_params.stream_quality != STREAM_QUALITY_AUTO:
             return
 
-        if self._block.is_error:
+        if self._block.is_error or not self._block.has_driver:
             # a video that is already failing has the retry timer looking
-            # after it, and reloading underneath that would only confuse it
+            # after it, and reloading underneath that would only confuse it;
+            # one stopped is fitted to the pane as it is played
             return
 
-        if self._block.is_state_change_in_progress:
+        # nor over a load still under way
+        if (
+            self._block.is_state_change_in_progress
+            or not self._block.is_video_initialized
+        ):
             self._adapt_timer.start(self._adapt_delay_ms)
             return
 
@@ -530,9 +553,7 @@ class StreamControl(VideoBlockPart):
             f"Pane now fits {quality}, switching from {self.quality_playing}"
         )
 
-        self._block.reset(is_link_kept=True)
-
-        self.load_quality(STREAM_QUALITY_AUTO)
+        self._open_again(STREAM_QUALITY_AUTO)
 
     def _with_audio_language(self, stream: Stream) -> Stream:
         """Hand the proxy only the audio tracks in the language being played.

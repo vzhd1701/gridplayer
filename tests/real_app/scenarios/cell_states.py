@@ -204,6 +204,77 @@ def _tried_again_as_its_list_is_to_go_on(d):
     d.stays("it is the one tried again", lambda: cell.video_params.uri == broken, 3)
 
 
+def _open_stream(d):
+    """One in three sizes, in the biggest, on Auto."""
+
+    d.managers.video_blocks.close_all()
+    d.player.resize(1280, 720)
+    d.open(f"{d.serve(d.media.hls)}/master.m3u8")
+    cell = d.wait_for_cell("master.m3u8")
+    cell.stream.set_adapt_delay(1)
+    d.choose(cell, "active_block.stream_quality_menu", "Auto")
+    d.wait_until(
+        lambda: cell.is_video_initialized and cell.stream.quality_playing == "360p",
+        "the biggest plays",
+    )
+
+    return cell
+
+
+def _resize_and_settle(d, cell):
+    """Smaller, for longer than a playing stream takes to follow."""
+
+    d.player.resize(320, 180)
+    d.check_soon("it is to be fitted", cell.stream._adapt_timer.isActive)
+    d.wait_until(lambda: not cell.stream._adapt_timer.isActive(), "its size settles")
+
+
+def _a_stopped_stream(d):
+    cell = _open_stream(d)
+    d.act(cell, "playback.stop")
+    d.wait_until(lambda: cell.is_stopped, "it is stopped")
+
+    _resize_and_settle(d, cell)
+    d.check("resized, it stays stopped", cell.is_stopped and not cell.has_driver)
+
+    d.choose(cell, "active_block.stream_quality_menu", "90p")
+    d.check("a size picked, too", cell.is_stopped and not cell.has_driver)
+
+    d.act(cell, "playback.play_pause")
+    d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+    d.check(
+        "in the size picked",
+        cell.stream.quality_playing == "90p",
+        cell.stream.quality_playing,
+    )
+    d.check("not paused", not cell.video_params.is_paused)
+
+
+def _a_stream_resized_as_it_reconnects(d):
+    cell = _open_stream(d)
+    # as its player has it said: with the server gone, MPV hadn't given up in 45 s.
+    # The third count is a long one
+    for tries in (1, 2, 3):
+        d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
+        cell.video_driver_error("Player error")
+        d.wait_until(
+            lambda tries=tries: cell.recovery.retries == tries, f"it counts to {tries}"
+        )
+    loads = _loads_of(cell)
+
+    _resize_and_settle(d, cell)
+    d.check("resized, it counts on", cell.recovery._retry_timer.isActive())
+
+    d.wait_until(lambda: not cell.recovery._retry_timer.isActive(), "it is over", 30)
+    d.wait_until(lambda: cell.is_video_initialized, "it plays again", 30)
+    d.stays("loaded once", lambda: len(loads) == 1, 1, loads)
+    d.check(
+        "in the size that fits now",
+        cell.stream.quality_playing != "360p",
+        cell.stream.quality_playing,
+    )
+
+
 def _is_kept_awake(d) -> bool:
     return d.managers.screensaver.keepawake.mode is not KeepAwakeMode.NONE
 
@@ -279,6 +350,8 @@ def scenario(d):
     d.part(_next_as_it_loads)
     d.part(_next_once_it_failed)
     d.part(_tried_again_as_its_list_is_to_go_on)
+    d.part(_a_stopped_stream)
+    d.part(_a_stream_resized_as_it_reconnects)
     d.part(_the_last_one_closed)
     d.part(_one_failed_the_rest_paused)
     d.part(_all_reloaded)

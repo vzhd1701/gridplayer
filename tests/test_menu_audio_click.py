@@ -99,6 +99,7 @@ class _Block(QObject, StandInCell):
 
     is_video_initialized = VideoBlock.is_video_initialized
     is_local_file = VideoBlock.is_local_file
+    is_stopped = VideoBlock.is_stopped
 
     def __init__(self):
         super().__init__()
@@ -114,6 +115,8 @@ class _Block(QObject, StandInCell):
         )
         self.warnings = []
         self.overlay_control = Mock()
+        self.recovery = Mock()
+        self.is_meant_to_play_change = Mock()
         self.reloads = []
         self.video_track_unmapped = False
 

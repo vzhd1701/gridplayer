@@ -59,6 +59,7 @@ class _Block(QObject, StandInCell):
 
     A QObject, for the stream part's timers to belong to."""
 
+    is_stopped = VideoBlock.is_stopped
     is_local_file = VideoBlock.is_local_file
 
     def __init__(

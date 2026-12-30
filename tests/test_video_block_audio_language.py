@@ -43,7 +43,7 @@ def _timers(mocker):
 
 
 def _block(mocker, languages="", streams=None):
-    block = mocker.Mock()
+    block = mocker.Mock(is_stopped=False)
     block.log = logging.getLogger("test")
     block.streams = _dubbed_ladder() if streams is None else streams
     block.video_params = Video(uri="http://example.com/a.mp4")
