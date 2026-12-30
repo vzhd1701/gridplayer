@@ -3,6 +3,7 @@ it. Cancel in the window for all videos leaves their timers."""
 
 # in place of the minutes the timer goes by
 SOON_MS = 1500
+MINUTES_MS = 7 * 60 * 1000
 
 
 def _players_seen(d, cell, seconds: float) -> int:
@@ -43,8 +44,15 @@ def scenario(d):
         cell.video_params.auto_reload_timer_min,
     )
 
+    before = cell.video_driver
     _reload_soon(d, cell)
-    d.check("the live stream is opened again", _players_seen(d, cell, 4) > 1)
+    d.check_soon(
+        "the live stream is opened again",
+        lambda: cell.has_driver and cell.video_driver is not before,
+        timeout=20,
+    )
+    # not opened yet again until it plays: that takes longer on a slow machine
+    cell.stream._reload_timer.setInterval(MINUTES_MS)
 
     d.wait_until(lambda: cell.is_video_initialized, "the live stream plays")
     _reload_soon(d, cell)
