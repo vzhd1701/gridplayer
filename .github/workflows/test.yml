@@ -226,7 +226,9 @@ jobs:
           - { os: windows-latest, part: mpv, select: mpv }
           - { os: windows-11-arm, part: vlc, select: "not mpv" }
           - { os: windows-11-arm, part: mpv, select: mpv }
-          - { os: macos-15-intel, part: all, select: "" }
+          # two scenarios at a time: with both halves in one job, it held the
+          # whole run up, 29 min to the others' 15
+          - { os: macos-15-intel, part: all, select: "", workers: "-n 2 --dist worksteal" }
     name: real-app-desktop (${{ matrix.os }}, ${{ matrix.part }}${{ matrix.trial && ', trial' || '' }})
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.trial == true }}
@@ -304,7 +306,7 @@ jobs:
       - name: Run the real app
         run: >-
           uv run --locked pytest -m real_app --basetemp=build/real-app
-          -k "${{ matrix.select }}" --durations=15
+          -k "${{ matrix.select }}" --durations=15 ${{ matrix.workers }}
           ${{ matrix.trial && '--maxfail=3' || '' }}
 
       - name: Keep what the runs left
