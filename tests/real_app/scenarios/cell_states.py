@@ -1,7 +1,8 @@
 """What a cell that failed, or closed, leaves behind. A link whose server went away, and
 is back: played again in every way there is, it plays in the end, by one load. And with
 nothing playing the computer may sleep, and Play / Pause All plays. One that closes in
-the middle of a drag is gone from it."""
+the middle of a drag is gone from it. And one with no video up yet, asked to pause with
+all, or by Single Mode, comes up paused."""
 
 import gc
 import shutil
@@ -367,8 +368,13 @@ def _files_dropped_on_a_cell_gone_once_read(d, on_empty):
         )
         d.wait_until(lambda: d.managers.grid.fixed.empty_cells, "a cell is empty")
         dst = d.managers.grid.fixed.empty_cells[0]
-    PlaylistSettings().set("playlist/add_mode", AddMode.CELL_PER_FILE)
-    PlaylistSettings().set("playlist/drop_action_external", DropAction.REPLACE)
+    settings = PlaylistSettings()
+    before = {
+        name: settings.get(name)
+        for name in ("playlist/add_mode", "playlist/drop_action_external")
+    }
+    settings.set("playlist/add_mode", AddMode.CELL_PER_FILE)
+    settings.set("playlist/drop_action_external", DropAction.REPLACE)
     folder = d.out / "two files"
     folder.mkdir(exist_ok=True)
     for clip in d.media.clips[:2]:
@@ -387,11 +393,14 @@ def _files_dropped_on_a_cell_gone_once_read(d, on_empty):
         _over(d, QDropEvent, dst, mime)
         d.wait_until(lambda: d.managers.add_videos._is_reading, "it is read")
         _ends_and_closes(d, one)
+        d.wait_until(lambda: not d.ctx.is_drag_ui, "the drag is over")
     finally:
         let_go.set()
         add_videos.expand_inputs = read
 
     d.wait_until(lambda: len(d.cells) == 3, "both files are added")
+    for name, value in before.items():
+        settings.set(name, value)
     d.wait_until(lambda: all(c.is_video_initialized for c in d.cells), "all play")
     d.managers.video_blocks.close_all()
     d.managers.grid.apply_grid_config(GridState(mode=GridMode.AUTO_ROWS))
@@ -422,6 +431,118 @@ def _a_cell_dragged_that_closes(d):
     d.check("it was dragged", len(dragged) == 1, len(dragged))
     d.check("the drag is over", not d.ctx.is_drag_ui)
     d.stays("it does not come back", lambda: d.cells == [other], 1, len(d.cells))
+
+
+def _stays_paused_where_it_is(d, cell):
+    d.check("it came up paused", cell.video_params.is_paused)
+    # a player already given it plays for a moment, till told
+    d.pump(0.5)
+    at_ms = cell.time
+    d.check("from its start", at_ms < 1000, at_ms)
+    d.stays("it does not play", lambda: cell.time == at_ms, 1.5, lambda: cell.time)
+
+
+def _all_paused_as_one_loads(d, is_player_at_it):
+    """Its link still looked up, or its player opening it already."""
+
+    asked, let_go = threading.Event(), threading.Event()
+
+    class Slow(RangesHandler):
+        def do_GET(self):
+            # a player's: what looks the link up asks for no range
+            if bool(self.headers.get("Range")) == is_player_at_it:
+                asked.set()
+                let_go.wait(20)
+            super().do_GET()
+
+        def do_HEAD(self):
+            if not is_player_at_it:
+                asked.set()
+                let_go.wait(20)
+            super().do_HEAD()
+
+    d.managers.video_blocks.close_all()
+    link = f"{d.serve_with_ranges(d.media.folder, Slow)}/a.mp4"
+    d.open(d.media.clips[1], link)
+    other = d.wait_for_cell("b.mp4")
+    d.wait_until(asked.is_set, "it is asked for")
+    cell = d.cell("a.mp4")
+    d.check("it is loading", cell.is_loading)
+
+    d.act(other, "playback.play_pause.all")
+    d.wait_until(lambda: other.video_params.is_paused, "the other is paused")
+    let_go.set()
+
+    d.wait_until(lambda: cell.is_video_initialized, "it comes up", 30)
+    d.wait_until(lambda: not cell.is_state_change_in_progress, "it is told")
+    _stays_paused_where_it_is(d, cell)
+
+    d.act(other, "playback.play_pause.all")
+    d.check_soon("all play", lambda: not cell.video_params.is_paused)
+    at_ms = cell.time
+    d.check_soon("it goes on", lambda: cell.time > at_ms + 300)
+
+
+def _all_paused_as_one_reconnects(d):
+    cell, server = _open_with_no_server(d)
+    other = d.cell("b.mp4")
+    d.wait_until(lambda: cell.recovery._retry_timer.isActive(), "it counts down")
+
+    d.act(other, "playback.pause.all")
+    server.is_up = True
+
+    d.wait_until(lambda: cell.is_video_initialized, "it comes up", 30)
+    _stays_paused_where_it_is(d, cell)
+
+
+def _all_paused_as_a_list_is_to_go_on(d):
+    d.managers.video_blocks.close_all()
+    broken = d.out / "broken_first.mp4"
+    broken.write_bytes(b"not a video" * 500)
+    a_list = d.out / "broken_first.m3u"
+    a_list.write_text(f"{broken}\n{d.media.clips[1]}\n", encoding="utf-8")
+    d.open(d.media.clips[0], a_list)
+    other = d.wait_for_cell("a.mp4")
+    d.wait_until(lambda: len(d.cells) == 2, "the list is there")
+    (cell,) = [cell for cell in d.cells if cell is not other]
+    d.wait_until(lambda: cell.recovery.is_skip_counting, "it is to go on", 30)
+    # as long as it takes to be seen, from now
+    cell.recovery.set_fail_wait(2)
+
+    d.act(other, "playback.pause.all")
+
+    d.wait_until(lambda: cell.is_video_initialized, "the next comes up", 30)
+    d.check("the next it is", cell.video_params.uri == d.media.clips[1])
+    _stays_paused_where_it_is(d, cell)
+
+
+def _single_mode_as_one_loads(d):
+    """Out of sight, it is paused, and plays again once it is back."""
+
+    let_go = threading.Event()
+
+    class Slow(RangesHandler):
+        def do_GET(self):
+            if self.headers.get("Range"):
+                let_go.wait(20)
+            super().do_GET()
+
+    d.managers.video_blocks.close_all()
+    PlaylistSettings().set("playlist/pause_background_videos", True)
+    link = f"{d.serve_with_ranges(d.media.folder, Slow)}/a.mp4"
+    d.open(d.media.clips[1], link)
+    shown = d.wait_for_cell("b.mp4")
+    cell = d.cell("a.mp4")
+
+    d.act(shown, "single_mode.toggle")
+    d.wait_until(cell.isHidden, "it is out of sight")
+    let_go.set()
+    d.wait_until(lambda: cell.is_video_initialized, "it comes up", 30)
+    d.wait_until(lambda: not cell.is_state_change_in_progress, "it is told")
+    _stays_paused_where_it_is(d, cell)
+
+    d.act(shown, "single_mode.toggle")
+    d.check_soon("back, it plays", lambda: not cell.video_params.is_paused)
 
 
 def _is_kept_awake(d) -> bool:
@@ -506,6 +627,11 @@ def scenario(d):
     d.part(_files_dropped_on_a_cell_gone_once_read, False)
     d.part(_files_dropped_on_a_cell_gone_once_read, True)
     d.part(_a_cell_dragged_that_closes)
+    d.part(_all_paused_as_one_loads, False)
+    d.part(_all_paused_as_one_loads, True)
+    d.part(_all_paused_as_one_reconnects)
+    d.part(_all_paused_as_a_list_is_to_go_on)
+    d.part(_single_mode_as_one_loads)
     d.part(_the_last_one_closed)
     d.part(_one_failed_the_rest_paused)
     d.part(_all_reloaded)

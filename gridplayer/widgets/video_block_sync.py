@@ -617,7 +617,11 @@ class SyncControl(VideoBlockPart):
 
     def cleaning_up(self) -> None:
         """One that failed stays: not held any more, its start timer
-        stopped."""
+        stopped. Paused by its hold alone, it plays once tried again, and so
+        does the next item of its list: nothing is left to let it go."""
+
+        if self.is_held and not self._is_paused_after and not self._block.is_closing:
+            self._block.take_pause(False)
 
         self.drop()
 

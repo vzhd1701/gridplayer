@@ -8,6 +8,7 @@ them.
 """
 
 import contextlib
+from collections.abc import Generator
 from pathlib import Path
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -101,6 +102,10 @@ class NavigationControl(VideoBlockPart):
         # its file gone as the playlist opened, waiting for its list to be
         # read again to go on along it from there
         self.is_waiting_for_list_read = False
+
+        # going to another video by itself, not asked to by the viewer: paused
+        # meanwhile, it stays so
+        self._is_by_itself = False
 
         # the file deleted, by its key, that the cell goes on from: closed
         # where there is nothing else to go on to
@@ -274,7 +279,8 @@ class NavigationControl(VideoBlockPart):
                 )
             )
 
-            self.play_list_item(index)
+            with self._by_itself():
+                self.play_list_item(index)
             return
 
         url = self._block.video_params.uri
@@ -287,15 +293,51 @@ class NavigationControl(VideoBlockPart):
             )
         )
 
-        self.take_list(new_list.id, 0)
-        self.play_list_item(0)
+        self.play_read_list(new_list.id, 0)
 
     def play_read(self, uri: Path | str) -> None:
         """Play the one file or link that what the cell waited for turned
         out to be: a link to a stream rather than a list, or a folder with
         one video in it."""
 
-        self.switch_to(uri)
+        # its own link, nothing opened of it yet
+        if uri == self._block.video_params.uri and self._is_paused():
+            self._block.opening.start()
+            return
+
+        with self._by_itself():
+            self.switch_to(uri)
+
+    def play_read_list(self, list_id: UUID, index: int) -> None:
+        """Play the list the cell waited for, from the item at that place."""
+
+        self.take_list(list_id, index)
+
+        with self._by_itself():
+            self.play_list_item(index)
+
+    @contextlib.contextmanager
+    def _by_itself(self) -> Generator[None]:
+        self._is_by_itself = True
+
+        try:
+            yield
+        finally:
+            self._is_by_itself = False
+
+    def _is_paused(self) -> bool:
+        """To be paused once it is up, not stopped."""
+
+        return self._block.video_params.playback_state == VideoInitialState.PAUSED
+
+    def _take_play(self) -> None:
+        """What is put in the cell plays, but where it goes there by itself, or
+        its list goes on past an item that failed, as it is to be paused."""
+
+        is_by_itself = self._is_by_itself or self._block.recovery.is_skipping
+
+        if not (is_by_itself and self._is_paused()):
+            self._block.video_params.playback_state = VideoInitialState.PLAYING
 
     def take_list(self, list_id: UUID, index: int) -> None:
         """Play from a list from now on, the video playing being the item
@@ -603,7 +645,8 @@ class NavigationControl(VideoBlockPart):
             self._block.present_gone_file()
             return
 
-        self._list_navigator.step(FolderStep.NEXT)
+        with self._by_itself():
+            self._list_navigator.step(FolderStep.NEXT)
 
     def _on_list_reading(self, list_id: UUID) -> None:
         """Its list read again as the playlist opened, or not: the cell
@@ -787,7 +830,7 @@ class NavigationControl(VideoBlockPart):
         self._block.video_params.subtitle_delay_ms = 0
         # its bookmarks, if it has any, come with the file: see bookmarks
         self._block.video_params.uri = new_video
-        self._block.video_params.playback_state = VideoInitialState.PLAYING
+        self._take_play()
         self._block.forget_title()
 
         self._block.set_video(self._block.video_params)

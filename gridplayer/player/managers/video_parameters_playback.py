@@ -315,8 +315,7 @@ def set_paused(block: VideoBlock, is_paused: bool) -> None:
     following where playing and pausing is synced; one stopped, started."""
 
     if not block.is_video_initialized:
-        if not is_paused:
-            block.set_pause(False)
+        block.set_pause(is_paused)
         return
 
     if block.video_params.is_paused != is_paused:

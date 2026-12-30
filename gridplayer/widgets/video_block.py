@@ -1129,6 +1129,14 @@ class VideoBlock(QWidget, VideoBlockParts):
         )
 
     @property
+    def is_waiting_for_list(self) -> bool:
+        """Its list is being read, for what it is to play."""
+
+        return self.navigation.is_waiting_for_list_read or self.ctx.lists.is_waiting(
+            self.video_params.id
+        )
+
+    @property
     def is_stoppable(self) -> bool:
         """Playing, or on its way to: loading, reconnecting, or failed and
         about to go on to the next item of its list."""
@@ -1814,7 +1822,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def set_pause(self, paused: bool) -> None:
         # held out of the time it follows, it plays once back in it
-        if self.is_video_initialized and self.sync.is_held:
+        if self.sync.is_held:
             self.sync.note_pause(paused)
             return
 
@@ -1853,12 +1861,19 @@ class VideoBlock(QWidget, VideoBlockParts):
         while one is on its way, sent once it has landed: the last asked
         for wins."""
 
-        if self._is_state_change_in_progress:
-            self._wanted_pause = paused
+        if self.is_loading:
+            self._pause_once_loaded(paused)
             return
 
-        if self.has_driver and self.is_loading:
-            self._pause_once_loaded(paused)
+        if self.is_error:
+            # left as it is, not tried again: said of the next item of its list,
+            # or of a reload the viewer makes
+            if self.recovery.is_skip_counting or not paused:
+                self.take_pause(paused)
+            return
+
+        if self._is_state_change_in_progress:
+            self._wanted_pause = paused
             return
 
         self._wanted_pause = None
@@ -1881,18 +1896,30 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.video_driver.set_pause(paused)
 
     def _pause_once_loaded(self, paused: bool) -> None:
-        """A video loading, opened paused, to play once it is up: said to
-        the player then, a load begun over it would lose it. Paused again
-        meanwhile, it stays as opened; one opened playing plays."""
+        """A video not up yet, to play or be paused once it is: opened so,
+        where its player has not been given it yet, else said to the player
+        then. A load begun over the one under way would lose it."""
 
-        if not self.has_video or paused == self.video_params.is_paused:
+        if not self.has_video:
             return
 
-        if paused and self._wanted_pause is None:
+        if self.has_driver:
+            if paused != self.video_params.is_paused:
+                self._wanted_pause = paused
+                self.take_pause(paused)
             return
 
-        self._wanted_pause = paused
-        # so too should this load fail, and be tried again
+        # counting down to a reload, it is made now
+        if not paused and not self.is_waiting_for_list:
+            self.load_and_play()
+            return
+
+        self.take_pause(paused)
+
+    def take_pause(self, paused: bool) -> None:
+        """What it is to do once loaded, should this load fail and be tried
+        again too."""
+
         self._set_playback_state(
             VideoInitialState.PAUSED if paused else VideoInitialState.PLAYING
         )

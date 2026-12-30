@@ -59,6 +59,10 @@ class _Cell(StandInCell):
         if self.video_params.end_action not in _STEPPING:
             self.video_params.end_action = VideoEndAction.NEXT_FILE
 
+    def play_read_list(self, list_id, index):
+        self.take_list(list_id, index)
+        self.play_list_item(index)
+
     def play_list_item(self, index):
         media_list = self._lists.get(self.video_params.list_id)
         self.video_params.uri = media_list.items[index].uri

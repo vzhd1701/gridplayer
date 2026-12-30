@@ -1480,3 +1480,13 @@ def test_a_still_has_no_speed_or_loop(name):
 
     assert not playback.applies(still, name)
     assert playback.applies(_Block(QWidget(), (0, 0, 100, 100)), name)
+
+
+@pytest.mark.parametrize("is_paused", [True, False])
+def test_one_loading_is_paused_or_played_with_the_others_picked(is_paused):
+    block = Mock(is_video_initialized=False)
+
+    playback.set_paused(block, is_paused)
+
+    block.set_pause.assert_called_once_with(is_paused)
+    block.play_pause.assert_not_called()

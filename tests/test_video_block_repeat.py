@@ -310,6 +310,8 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
     block.is_loading = False
+    block.is_error = False
+    block.sync.is_held = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
@@ -325,6 +327,8 @@ def test_set_pause_uninitialized_pause_is_noop(mocker):
     block._is_state_change_in_progress = False
     block.is_video_initialized = False
     block.is_loading = False
+    block.is_error = False
+    block.sync.is_held = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 
@@ -341,6 +345,7 @@ def test_switch_video_stopped_same_file_loads(mocker):
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = False
     block.is_error = False
+    block.is_loading = False
     block.has_driver = False
     block._is_state_change_in_progress = False
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)

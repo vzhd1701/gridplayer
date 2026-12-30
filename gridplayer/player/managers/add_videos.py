@@ -937,8 +937,7 @@ class AddVideosManager(ManagerBase):
         )
         self._tell_added(media_list)
 
-        block.navigation.take_list(media_list.id, first)
-        block.navigation.play_list_item(first)
+        block.navigation.play_read_list(media_list.id, first)
 
         return True
 
