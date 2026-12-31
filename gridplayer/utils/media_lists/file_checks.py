@@ -2,12 +2,13 @@
 take a while on a network drive that is gone, so it is asked a few at a
 time, and each told as it is known."""
 
-import contextlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
+
+from gridplayer.utils.off_thread import Teller
 
 FILE_CHECKS_AT_ONCE = 4
 
@@ -27,6 +28,10 @@ class FileChecks(QObject):
         self._pool = ThreadPoolExecutor(max_workers=FILE_CHECKS_AT_ONCE)
         self._is_stopped = False
 
+        # (the dialog may be gone by the time a slow one is known)
+        self._teller = Teller()
+        self._teller.said.connect(self._on_said)
+
     def check(self, key: str, path: Path) -> None:
         # a window closed is there till it's deleted, and asks again as the
         # theme changes meanwhile
@@ -43,8 +48,7 @@ class FileChecks(QObject):
         self._pool.shutdown(wait=False, cancel_futures=True)
 
     def _check(self, key: str, path: Path) -> None:
-        found = self._look(path)
+        self._teller.say(key, self._look(path))
 
-        # (the dialog may be gone by the time a slow one is known)
-        with contextlib.suppress(RuntimeError):
-            self.checked.emit(key, found)
+    def _on_said(self, answer: tuple[str, object]) -> None:
+        self.checked.emit(*answer)

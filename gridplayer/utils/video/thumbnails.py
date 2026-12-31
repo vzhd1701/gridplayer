@@ -6,7 +6,6 @@ A picture file on a list is its own thumbnail, read from the file, made
 small as it is read (see utils/video/pictures.py), and not kept.
 """
 
-import contextlib
 import logging
 from collections import OrderedDict
 from collections.abc import Callable, Collection
@@ -27,6 +26,7 @@ from PyQt6.QtGui import QImage, QImageReader
 from gridplayer.params.extensions import is_picture_name
 from gridplayer.utils import cache
 from gridplayer.utils.errors.network_errors import failure_txt
+from gridplayer.utils.off_thread import Teller
 from gridplayer.utils.video.pictures import read_picture
 
 _log = logging.getLogger(__name__)
@@ -106,9 +106,6 @@ class ThumbnailLoader(QObject):
     # a picture came, or turned out not to be had
     loaded = pyqtSignal(str)
 
-    # from the threads fetching, to this one
-    _came = pyqtSignal(str, object)
-
     def __init__(
         self, fetch: Callable[[str], bytes], size: QSize, parent: QObject | None = None
     ) -> None:
@@ -130,7 +127,9 @@ class ThumbnailLoader(QObject):
         # started yet can be let go of
         self._fetches: dict[str, Future] = {}
 
-        self._came.connect(self._on_came)
+        # (the window may have closed meanwhile)
+        self._teller = Teller()
+        self._teller.said.connect(self._on_came)
 
     def picture(self, url: str) -> QImage | None:
         """The picture, if it has come."""
@@ -200,11 +199,11 @@ class ThumbnailLoader(QObject):
         if self._is_stopped:
             return
 
-        # the window may have closed meanwhile
-        with contextlib.suppress(RuntimeError):
-            self._came.emit(url, image)
+        self._teller.say(url, image)
 
-    def _on_came(self, url: str, image: QImage | None) -> None:
+    def _on_came(self, came: tuple[str, QImage | None]) -> None:
+        url, image = came
+
         self._asked.discard(url)
         self._fetches.pop(url, None)
 

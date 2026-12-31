@@ -12,6 +12,20 @@ from PyQt6.QtCore import QObject, pyqtSignal
 from gridplayer.params import env
 
 
+class Teller(QObject):
+    """What a thread says to a QObject that may be deleted meanwhile, a window's:
+    its slot, connected to `said`, gets it on the thread this was made on.
+
+    Not the QObject's own signal: emitted as it is being deleted, that ends the
+    app. This is nobody's child, and there for as long as a thread has it."""
+
+    # all that was said, in one tuple
+    said = pyqtSignal(object)
+
+    def say(self, *what: object) -> None:
+        self.said.emit(what)
+
+
 class OffThread(QObject):
     """Runs a function on a thread of its own, and says what came of it:
     what was asked for, by a word of the caller's, and the result, or the
@@ -29,7 +43,13 @@ class OffThread(QObject):
 
         self._turns = contextlib.nullcontext if mostly_waits else interface_first
 
+        # (whoever asked may be gone by the time a slow one is done)
+        self._teller = Teller()
+        self._teller.said.connect(self._on_said)
+
     def run(self, what: str, function: Callable[..., object], *args: Any) -> None:
+        teller = self._teller
+
         def work() -> None:
             try:
                 with self._turns():
@@ -37,11 +57,12 @@ class OffThread(QObject):
             except Exception as e:  # what went wrong is for the caller to say
                 result, error = None, e
 
-            # (whoever asked may be gone by the time a slow one is done)
-            with contextlib.suppress(RuntimeError):
-                self.done.emit(what, result, error)
+            teller.say(what, result, error)
 
         threading.Thread(target=work, daemon=True, name=f"off-thread-{what}").start()
+
+    def _on_said(self, answer: tuple[str, object, Exception | None]) -> None:
+        self.done.emit(*answer)
 
 
 # How long a thread runs before another may take its turn, while something
