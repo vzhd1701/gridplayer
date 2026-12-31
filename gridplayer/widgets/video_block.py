@@ -1,9 +1,10 @@
 import logging
 import secrets
+from collections.abc import Callable
 from functools import partial
 from operator import attrgetter
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from pydantic_extra_types.color import Color
 from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, pyqtSignal
@@ -34,6 +35,7 @@ from gridplayer.models.video import (
     VideoBlockMime,
 )
 from gridplayer.models.video_picture import VideoPicture
+from gridplayer.models.video_uri import VideoURI
 from gridplayer.params.static import (
     MAX_RATE,
     MIN_RATE,
@@ -87,6 +89,8 @@ from gridplayer.widgets.video_status import (
 
 if TYPE_CHECKING:
     from gridplayer.widgets.video_block_context import BlockContext
+
+AnswerT = TypeVar("AnswerT")
 
 
 IN_PROGRESS_THRESHOLD_MS = 500
@@ -238,6 +242,9 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         # kept paused by the app for a while, and why: see hold()
         self._holds: set[CellHold] = set()
+
+        # questions about its video, open over the player: see ask()
+        self._questions = 0
 
         # what the seek bar was last told to mark
         self._seek_marks: tuple[SeekMark, ...] = ()
@@ -1510,9 +1517,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.video_params.volume_max = snapshot.volume_max
         self.audio.set_volume(snapshot.volume)
 
+        # its loop first: a seek keeps to the one there is
+        self.loop.put(snapshot.loop_start, snapshot.loop_end)
         self.seek.to(snapshot.current_position)
-        self.loop.set_start_time(snapshot.loop_start)
-        self.loop.set_end_time(snapshot.loop_end)
         self.set_rate(snapshot.rate, is_silent=True)
 
         self.stream.switch_quality(snapshot.stream_quality)
@@ -2160,17 +2167,66 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.sync_pause.emit(is_paused)
 
+    def same_video(self) -> Callable[[], bool]:
+        """Asked later, whether the cell is still there, with the video it has
+        now. One on its list twice is another the second time; an item given
+        a new link, its list read again, is the same one."""
+
+        def playing() -> VideoURI | int | None:
+            if self.is_closing or not self.has_video:
+                return None
+
+            item = self.navigation.held_item
+            return self.video_params.uri if item is None else item.key
+
+        before = playing()
+
+        return lambda: before is not None and playing() == before
+
+    def ask(
+        self, question: Callable[[], AnswerT | None], is_of_cell: bool = False
+    ) -> AnswerT | None:
+        """What the viewer answers in a window opened over the player, which
+        plays on under it: None once the video asked about is gone, closed or
+        another in its place, as for Cancel. Held in its cell at its end
+        meanwhile (see EndingControl.hold_for_questions).
+
+        is_of_cell: the answer is a setting of the cell's, which every video
+        put in it goes by: only its closing is the end of it."""
+
+        if is_of_cell:
+            answer = question()
+            return None if self.is_closing else answer
+
+        is_same = self.same_video()
+
+        self._questions += 1
+        try:
+            answer = question()
+        finally:
+            self._questions -= 1
+
+        return answer if is_same() else None
+
+    @property
+    def is_asking(self) -> bool:
+        """A question about its video is open."""
+
+        return self._questions > 0
+
     def rename(self) -> None:
         cur_title = self.title or ""
         default_title = self._default_title or ""
         color = self.video_params.color.as_rgb_tuple(alpha=False)
 
-        new_data = self.ctx.dialogs.ask_video_name(
-            self.parent(),
-            cur_title,
-            default_name=default_title,
-            # three without the alpha
-            color=cast("tuple[int, int, int]", color),
+        new_data = self.ask(
+            lambda: self.ctx.dialogs.ask_video_name(
+                self.parent(),
+                cur_title,
+                default_name=default_title,
+                # three without the alpha
+                color=cast("tuple[int, int, int]", color),
+            )
         )
 
         if new_data is None:

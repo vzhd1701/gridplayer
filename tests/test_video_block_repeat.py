@@ -27,6 +27,7 @@ def _block(mocker, **video_kwargs):
     block.video_params = Video(uri="http://example.com/a.mp4", **video_kwargs)
     # no bookmarks being edited to hold the video where it is
     block.bookmarker.is_editing = False
+    block.is_asking = False
     # not synced by the time to others playing on
     block.sync.hold_at_end.return_value = False
     return block
@@ -435,6 +436,7 @@ def test_loop_end_is_the_actual_end(mocker):
 def test_loop_end_without_driver(mocker):
     block = _block(mocker, loop_end=None)
     block.has_driver = False
+    block.is_video_initialized = False
 
     assert LoopControl(block).end == 0
 

@@ -31,7 +31,7 @@ _Frame = dummy_frame(length=60000)
 
 @pytest.fixture
 def app():
-    return app_of(active_block={"block": None})
+    return app_of(active_block={"block": None}, menu={"is_video_gone": lambda: False})
 
 
 @pytest.fixture
@@ -253,6 +253,20 @@ class TestAsked:
 
         asked.assert_not_called()
         assert _uri(cell) == folder / "c.mp4"
+
+    def test_asked_all_the_same_where_the_menu_was_opened_on_another(
+        self, make_cell, manager, app, folder, trash, asked
+    ):
+        # the video ended with the menu open: the next one's file is active
+        Settings().set("player/ask_before_delete", False)
+        app.menu.is_video_gone = lambda: True
+        asked.return_value = False
+        make_cell(folder / "b.mp4")
+
+        manager.cmd_delete_active_file()
+
+        assert "b.mp4" in asked.call_args.args[2]
+        trash.assert_not_called()
 
     def test_asked_to_the_trash_as_a_question(
         self, make_cell, manager, folder, trash, asked

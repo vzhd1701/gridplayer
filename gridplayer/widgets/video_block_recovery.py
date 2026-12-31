@@ -460,12 +460,17 @@ class RecoveryControl(VideoBlockPart):
 
     @while_loading
     def retry_times_dialog(self) -> None:
-        times = self._block.ctx.dialogs.ask_number(
-            self._block.parent(),
-            translate("Dialog - Set reload attempts", "Set reload attempts", "Header"),
-            self._block.video_params.network_retry_times,
-            at_least=1,
-            at_most=MAX_NETWORK_RETRIES,
+        times = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_number(
+                self._block.parent(),
+                translate(
+                    "Dialog - Set reload attempts", "Set reload attempts", "Header"
+                ),
+                self._block.video_params.network_retry_times,
+                at_least=1,
+                at_most=MAX_NETWORK_RETRIES,
+            ),
+            is_of_cell=True,
         )
 
         if times is not None:
@@ -510,8 +515,11 @@ class RecoveryControl(VideoBlockPart):
 
     @while_loading
     def fail_wait_dialog(self) -> None:
-        wait_sec = self._block.ctx.dialogs.ask_fail_wait(
-            self._block.parent(), self._block.video_params.list_fail_wait_sec
+        wait_sec = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_fail_wait(
+                self._block.parent(), self._block.video_params.list_fail_wait_sec
+            ),
+            is_of_cell=True,
         )
 
         if wait_sec is not None:

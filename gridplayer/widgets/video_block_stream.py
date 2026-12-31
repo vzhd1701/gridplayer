@@ -131,14 +131,19 @@ class StreamControl(VideoBlockPart):
 
     @only_streamable
     def adapt_delay_dialog(self) -> None:
-        delay_sec = self._block.ctx.dialogs.ask_number(
-            self._block.parent(),
-            translate(
-                "Dialog - Set quality adapt delay", "Set quality adapt delay", "Header"
+        delay_sec = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_number(
+                self._block.parent(),
+                translate(
+                    "Dialog - Set quality adapt delay",
+                    "Set quality adapt delay",
+                    "Header",
+                ),
+                self._block.video_params.quality_adapt_delay_sec,
+                at_least=1,
+                at_most=MAX_QUALITY_ADAPT_DELAY_S,
             ),
-            self._block.video_params.quality_adapt_delay_sec,
-            at_least=1,
-            at_most=MAX_QUALITY_ADAPT_DELAY_S,
+            is_of_cell=True,
         )
 
         if delay_sec is not None:
@@ -163,8 +168,11 @@ class StreamControl(VideoBlockPart):
     @only_initialized
     @only_live
     def reload_timer_dialog(self) -> None:
-        time_min = self._block.ctx.dialogs.ask_auto_reload(
-            self._block.parent(), self._block.video_params.auto_reload_timer_min
+        time_min = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_auto_reload(
+                self._block.parent(), self._block.video_params.auto_reload_timer_min
+            ),
+            is_of_cell=True,
         )
 
         if time_min is not None:

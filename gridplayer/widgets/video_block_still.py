@@ -124,8 +124,11 @@ class StillControl(VideoBlockPart):
             self._start_over()
 
     def time_dialog(self) -> None:
-        seconds = self._block.ctx.dialogs.ask_picture_time(
-            self._block.parent(), self._block.video_params.picture_time_sec
+        seconds = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_picture_time(
+                self._block.parent(), self._block.video_params.picture_time_sec
+            ),
+            is_of_cell=True,
         )
 
         if seconds is not None:
@@ -220,7 +223,8 @@ class StillControl(VideoBlockPart):
 
         # a still looped would only stay: on to the next file
         if end_action == VideoEndAction.LOOP_FILE:
-            block.navigation.next(is_end=True)
+            if not block.ending.hold_for_questions():
+                block.navigation.next(is_end=True)
             return
 
         block.ending.reach()

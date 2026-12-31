@@ -347,6 +347,10 @@ class MediaInput:
             raise ValueError("Length is not set")
 
         loop_start = self.video.loop_start or 0
-        loop_end = self.video.loop_end or self.length
+        loop_end = min(self.video.loop_end or self.length, self.length)
+
+        # the file has got shorter since: no loop left in it
+        if loop_start >= loop_end:
+            return random.randint(0, self.length)
 
         return random.randint(loop_start, loop_end)

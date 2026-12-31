@@ -189,8 +189,9 @@ class FolderNavigator:
 
         self._pending = None
 
-        # the bookmarks being edited since the video came to its end keep
-        # it where it is, as they would have had they been open at the end
+        # a question asked about it since the video came to its end, or its
+        # bookmarks being edited, keeps it where it is, as it would have had it
+        # been open at the end
         if pending.is_end and self._hold_end():
             return
 

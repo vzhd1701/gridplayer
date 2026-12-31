@@ -47,7 +47,7 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_vlc_hw_sp import VideoFrameVLCHWSP
-from tests.support.blocks import is_block_command, mock_block_parts
+from tests.support.blocks import StandInCell, is_block_command, mock_block_parts
 from tests.support.managers import app_of
 from tests.support.menus import submenu
 from tests.support.settings_layout import layout_keys, layout_sections
@@ -875,7 +875,10 @@ class TestWhereTheZoomGoesAbout:
 
 def test_the_menu_says_where_it_was_opened_while_it_is_open():
     context = SimpleNamespace(video_blocks=[])
-    app = app_of(grid={"get_cell_at": lambda _pos: None, "set_add_anchor": Mock()})
+    app = app_of(
+        active_block={"block": None},
+        grid={"get_cell_at": lambda _pos: None, "set_add_anchor": Mock()},
+    )
     manager = MenuManager(context=context, app=app, parent=None)
     seen = []
 
@@ -890,6 +893,31 @@ def test_the_menu_says_where_it_was_opened_while_it_is_open():
 
     assert seen == [QPoint(150, 120)]
     assert context.context_menu_pos is None
+
+
+def test_the_menu_knows_when_its_video_is_gone():
+    block = StandInCell()
+    app = app_of(
+        active_block={"block": block},
+        grid={"get_cell_at": lambda _pos: None, "set_add_anchor": Mock()},
+    )
+    manager = MenuManager(
+        context=SimpleNamespace(video_blocks=[]), app=app, parent=None
+    )
+    seen = []
+
+    def shown(_pos):
+        seen.append(manager.is_video_gone())
+        block.is_gone_on = True
+        seen.append(manager.is_video_gone())
+
+    manager.make_menu = Mock(return_value=Mock(**{"exec.side_effect": shown}))
+
+    manager.contextMenuEvent(Mock())
+
+    assert seen == [False, True]
+    # a key pressed with no menu open is about the video there is
+    assert not manager.is_video_gone()
 
 
 def test_a_snapshot_puts_the_picture_back_where_it_was():

@@ -485,6 +485,11 @@ class FixedGrid(GridKind[GridLayout]):
                 cells.append((vb, box))
 
         for empty, (row, col) in self._empty_cells.items():
+            # no longer shown, the grid not laid out again yet: Edit Grid left
+            # by going into Single Mode
+            if row >= rows or col >= cols:
+                continue
+
             cells.append((empty, grid_box(row, col, rows, cols, weights=weights)))
 
         return cells

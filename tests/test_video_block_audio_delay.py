@@ -14,6 +14,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils.time_txt import audio_delay_txt
 from gridplayer.widgets.video_block_audio import AudioControl
+from tests.support.blocks import StandInCell
 
 
 def _block(delay_ms=0, has_audio=True):
@@ -113,7 +114,7 @@ class TestSayingSoOverTheVideo:
         assert audio_delay_txt(delay_ms) == txt
 
 
-class FakeBlock:
+class FakeBlock(StandInCell):
     """Just enough of a video block for the dialog to talk to."""
 
     def __init__(self, delay_ms=0):

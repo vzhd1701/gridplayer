@@ -1159,6 +1159,7 @@ class TestLoopControl:
     def test_a_time_set_before_the_length_is_known(self):
         block = SimpleNamespace(
             is_seekable=True,
+            is_video_initialized=True,
             video_driver=SimpleNamespace(length=0),
             video_params=SimpleNamespace(loop_start=None, loop_end=None),
             loop_start_change=Mock(),

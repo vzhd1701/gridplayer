@@ -93,7 +93,7 @@ class EndingControl(VideoBlockPart):
 
         end_action = self._block.video_params.end_action
 
-        if self.hold_for_bookmarks():
+        if self.hold_for_questions():
             return
 
         if self.step_on(end_action):
@@ -154,21 +154,27 @@ class EndingControl(VideoBlockPart):
         self._block.seek.to_loop_start()
         self._block.set_pause(True, is_viewers=False)
 
-    def hold_for_bookmarks(self) -> bool:
+    def hold_for_questions(self) -> bool:
         """Pause at the start in place of an end action that would take the
-        video out of its cell, while its bookmarks are being edited, and say
-        whether it did.
+        video out of its cell, while its bookmarks are being edited or a
+        question about it is open, and say whether it did.
 
         The bookmarks manager, or a bookmark's name being typed or its
         colour picked, holds the video in its cell: closed, or another file
         put in its place, it would take the bookmarks being edited away with
-        it. The end action is the same again on the next pass.
+        it. So do the windows that ask about it (VideoBlock.ask), its name
+        or its sound's delay: the answer would have nothing to go to. The end
+        action is the same again on the next pass.
         """
 
         end_action = self._block.video_params.end_action
 
+        # a still looped goes on to the next file: see StillControl
+        if self._block.is_still and end_action == VideoEndAction.LOOP_FILE:
+            end_action = VideoEndAction.NEXT_FILE
+
         if (
-            not self._block.bookmarker.is_editing
+            not (self._block.bookmarker.is_editing or self._block.is_asking)
             or end_action not in LEAVING_END_ACTIONS
         ):
             return False

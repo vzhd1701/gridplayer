@@ -53,5 +53,8 @@ an attribute and listed in `video_block_parts.py`, nowhere else.
   (`gridplayer/dialogs/block_dialogs.py`), as dialogs are a layer above: a new one
   is a method there. What asks gives `None` on Cancel, which changes nothing. A
   question asked of one video and of all is one method for both.
+* What asks goes through `self._block.ask(lambda: ...)`: the video plays on under the
+  window, and may be closed or another by the time it is answered, which gives `None`
+  too. `is_of_cell=True` for a setting every video put in the cell goes by.
 
 Stand-ins for tests are in the `unit-tests` skill.

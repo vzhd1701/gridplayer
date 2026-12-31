@@ -373,10 +373,12 @@ class SubtitleControl(VideoBlockPart):
         """Pick the language to have the automatic captions translated into,
         in a dialog over the parent: the player's window, else."""
 
-        language = self._block.ctx.dialogs.ask_translation(
-            parent or self._block.parent(),
-            self.translation_choices,
-            current=self.picked_translation,
+        language = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_translation(
+                parent or self._block.parent(),
+                self.translation_choices,
+                current=self.picked_translation,
+            )
         )
 
         if language is not None:
@@ -980,13 +982,17 @@ class SubtitleControl(VideoBlockPart):
         parent: the player's window, else."""
 
         parent = parent or self._block.parentWidget()
-        picked = self._block.ctx.dialogs.ask_files(
-            parent,
-            translate(
-                "Dialog - Add external subtitles", "Add External Subtitles", "Header"
-            ),
-            Path(self._block.video_params.uri).parent,
-            _files_filter(self.is_readable),
+        picked = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_files(
+                parent,
+                translate(
+                    "Dialog - Add external subtitles",
+                    "Add External Subtitles",
+                    "Header",
+                ),
+                Path(self._block.video_params.uri).parent,
+                _files_filter(self.is_readable),
+            )
         )
 
         if picked is None:
@@ -999,10 +1005,14 @@ class SubtitleControl(VideoBlockPart):
 
         self.add_external([path for path in picked if path not in unreadable])
 
-    def _is_site_readable(self, offer: SiteSubtitle) -> bool:
+    @property
+    def _is_on_mpv(self) -> bool:
         block = self._block
 
-        if not block.has_driver or block.video_driver.media_lib != MediaLib.MPV:
+        return block.has_driver and block.video_driver.media_lib == MediaLib.MPV
+
+    def _is_site_readable(self, offer: SiteSubtitle) -> bool:
+        if not self._is_on_mpv:
             return True
 
         if offer.ext in MPV_UNREADABLE_SITE_FORMATS:
@@ -1012,9 +1022,10 @@ class SubtitleControl(VideoBlockPart):
 
     def is_readable(self, file_path: Path) -> bool:
         """Whether the player can read this file's format: an MPV with a small
-        FFmpeg can't read some (MPVKit's, on macOS). See mpv_player/abilities.py."""
+        FFmpeg can't read some (MPVKit's, on macOS). See mpv_player/abilities.py.
+        Any may be one it reads while it has no player."""
 
-        if self._block.video_driver.media_lib != MediaLib.MPV:
+        if not self._is_on_mpv:
             return True
 
         known = abilities.known()
@@ -1174,18 +1185,21 @@ class SubtitleControl(VideoBlockPart):
     def languages_dialog(self) -> None:
         """Edit the languages this video would rather be subtitled in."""
 
-        languages = self._block.ctx.dialogs.ask_text(
-            self._block.parent(),
-            translate(
-                "Dialog - Set preferred subtitle languages",
-                "Preferred subtitle languages",
-                "Header",
+        languages = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_text(
+                self._block.parent(),
+                translate(
+                    "Dialog - Set preferred subtitle languages",
+                    "Preferred subtitle languages",
+                    "Header",
+                ),
+                self._block.video_params.subtitle_languages,
+                #: example of what to type: language codes, keep them as they are
+                placeholder=translate(
+                    "Dialog - Set preferred subtitle languages", "en, ja"
+                ),
             ),
-            self._block.video_params.subtitle_languages,
-            #: example of what to type: language codes, keep them as they are
-            placeholder=translate(
-                "Dialog - Set preferred subtitle languages", "en, ja"
-            ),
+            is_of_cell=True,
         )
 
         if languages is not None:
@@ -1232,8 +1246,11 @@ class SubtitleControl(VideoBlockPart):
     def encoding_dialog(self) -> None:
         """Pick what this video's subtitle files are read as."""
 
-        encoding = self._block.ctx.dialogs.ask_subtitle_encoding(
-            self._block.parent(), self._block.video_params.subtitle_encoding
+        encoding = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_subtitle_encoding(
+                self._block.parent(), self._block.video_params.subtitle_encoding
+            ),
+            is_of_cell=True,
         )
 
         if encoding is None:
@@ -1304,7 +1321,11 @@ class SubtitleControl(VideoBlockPart):
         if not self.tracks:
             return
 
-        self._block.ctx.dialogs.set_subtitle_delay(self._block.parent(), self._block)
+        self._block.ask(
+            lambda: self._block.ctx.dialogs.set_subtitle_delay(
+                self._block.parent(), self._block
+            )
+        )
 
     @only_initialized
     def get_delay(self) -> str:

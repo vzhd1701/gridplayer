@@ -142,7 +142,8 @@ class SeekControl(VideoBlockPart):
     @only_initialized
     @only_seekable
     def by(self, seek_ms: int, aim: SeekAim = SeekAim.EXACT) -> None:
-        seek_stretch = self._block.loop.end - self._block.loop.start
+        # its length not known yet, there is nothing to go round
+        seek_stretch = max(self._block.loop.end - self._block.loop.start, 1)
 
         if seek_ms > 0 and self._block.time + seek_ms > self._block.loop.end:
             # Seeking past the end is the end arriving early, and a video that
@@ -207,7 +208,9 @@ class SeekControl(VideoBlockPart):
     @only_initialized
     @only_seekable
     def to_timecode(self) -> None:
-        time_ms = self._block.ctx.dialogs.ask_timecode(self._block.parent())
+        time_ms = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_timecode(self._block.parent())
+        )
 
         if time_ms is None:
             return

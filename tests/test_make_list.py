@@ -114,6 +114,18 @@ class TestMakingAList:
         assert cell.taken == [(media_list.id, 0)]
         assert manager.windows == [(media_list.id, cell)]
 
+    def test_not_of_the_video_that_came_after(self, manager, mocker, tmp_path):
+        (video,) = touch(tmp_path, "a.mp4")
+        cell = _Cell(video)
+        cell.is_gone_on = True
+        manager._app.active_block.block = cell
+        _answer(mocker, MakeListChoice(MakeFrom.VIDEO))
+
+        manager.cmd_manage_list()
+
+        assert cell.taken == []
+        assert manager.windows == []
+
     def test_of_its_folder_from_where_it_is(self, manager, mocker, tmp_path):
         first, second, _under = touch(tmp_path, "a.mp4", "b.mp4", "sub/c.mp4")
         cell = _Cell(second)
@@ -240,3 +252,24 @@ class TestLookedUpAsAdded:
 
     def test_the_window_told_of_them(self, manager):
         assert manager._reading().lookups is manager._lookups
+
+
+class TestTheListWindowGoneAsItIsAskedAbout:
+    """Its cell closes at the end of its list, and it with the cell, while
+    "Keep your changes?" is over it."""
+
+    @pytest.mark.parametrize("answer", [True, False, None])
+    def test_left_alone(self, manager, mocker, answer):
+        window = MagicMock(is_edited=True)
+        manager._window = window
+
+        def ask(_dialog):
+            manager._window = None
+            return answer
+
+        mocker.patch.object(manager, "_ask_keep_changes", side_effect=ask)
+
+        assert manager._let_go_of_window()
+
+        for method in ("saveGeometry", "accept", "reject", "raise_", "show"):
+            getattr(window, method).assert_not_called()

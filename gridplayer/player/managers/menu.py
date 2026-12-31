@@ -23,6 +23,8 @@ class MenuManager(ManagerBase):
         # where the open menu was asked for, which is what an action picked
         # from it is about: the pointer has gone on to the item by then
         self._ctx.context_menu_pos = None
+        # and the video it was opened on, while it is: see is_video_gone
+        self._is_same_video: Callable[[], bool] | None = None
 
     @property
     def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
@@ -41,11 +43,15 @@ class MenuManager(ManagerBase):
 
         menu = self.make_menu()
 
+        block = self._app.active_block.block
+        self._is_same_video = None if block is None else block.same_video()
+
         self._ctx.context_menu_pos = event.globalPos()
         try:
             menu.exec(event.globalPos())
         finally:
             self._ctx.context_menu_pos = None
+            self._is_same_video = None
 
         self._app.grid.set_add_anchor(None)
 
@@ -54,6 +60,13 @@ class MenuManager(ManagerBase):
         menu.deleteLater()
 
         return True
+
+    def is_video_gone(self) -> bool:
+        """The menu is open on a video that has closed since, or gone on to
+        another: what is picked in it now goes to that one, or to the only one
+        left."""
+
+        return self._is_same_video is not None and not self._is_same_video()
 
     def fill_menu(self, menu: QMenu, items: Sequence[str | tuple[Any, ...]]) -> None:
         """Some of the menu's items, as it has them, put in a menu shown

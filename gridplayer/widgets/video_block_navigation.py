@@ -75,7 +75,7 @@ class NavigationControl(VideoBlockPart):
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
             stay=self._stay_on_file,
-            hold_end=block.ending.hold_for_bookmarks,
+            hold_end=block.ending.hold_for_questions,
             open_elsewhere=self._files_open_elsewhere,
         )
         # a word to say once the next file is on show, the overlay being

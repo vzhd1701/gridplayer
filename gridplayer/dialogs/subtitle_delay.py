@@ -44,6 +44,8 @@ class SetSubtitleDelayDialog(QDialog):
 
         self._block = live_block
         self._original_delay_ms = delay_ms
+        # another one put in its cell meanwhile has a delay of its own
+        self._is_same_video = None if live_block is None else live_block.same_video()
 
         self.setWindowTitle(
             translate("Dialog - Set subtitle delay", "Set subtitle delay", "Header")
@@ -109,22 +111,26 @@ class SetSubtitleDelayDialog(QDialog):
         return dialog.spinbox.value() if dialog.exec() else None
 
     def accept(self) -> None:
-        if self._block is not None:
+        if self._block is not None and self._is_live:
             # the same number over again, this time said out loud
             self._block.subtitles.set_delay(self.spinbox.value())
 
         super().accept()
 
     def reject(self) -> None:
-        if self._block is not None:
+        if self._block is not None and self._is_live:
             if self._block.video_params.subtitle_delay_ms != self._original_delay_ms:
                 self._block.subtitles.set_delay(self._original_delay_ms, is_silent=True)
 
         super().reject()
 
+    @property
+    def _is_live(self) -> bool:
+        return self._is_same_video is not None and self._is_same_video()
+
     def _on_reset(self) -> None:
         self.spinbox.setValue(0)
 
     def _on_value_changed(self, delay_ms: int) -> None:
-        if self._block is not None:
+        if self._block is not None and self._is_live:
             self._block.subtitles.set_delay(delay_ms, is_silent=True)

@@ -802,8 +802,10 @@ class ListsManager(ManagerBase):
         params = block.video_params
         folder = params.uri.parent if isinstance(params.uri, Path) else None
 
-        choice = MakeListDialog.ask(
-            folder, params.is_dir_recursive, parent or self.parent()
+        choice = block.ask(
+            lambda: MakeListDialog.ask(
+                folder, params.is_dir_recursive, parent or self.parent()
+            )
         )
 
         if choice is None:
@@ -905,7 +907,7 @@ class ListsManager(ManagerBase):
         """The List window, on a cell's list, beside the player; or on one
         of the playlist's, over the window it is opened from."""
 
-        if block is not None and not self._let_go_of_window():
+        if block is not None and (not self._let_go_of_window() or block.is_closing):
             return
 
         dialog = MediaListDialog(
@@ -975,6 +977,10 @@ class ListsManager(ManagerBase):
 
         if dialog.is_edited:
             is_kept = self._ask_keep_changes(dialog)
+
+            # its cell closed meanwhile, and it with the cell, its changes kept
+            if self._window is not dialog:
+                return True
 
             if is_kept is None:
                 _bring_up(dialog)

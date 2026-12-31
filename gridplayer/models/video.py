@@ -390,6 +390,16 @@ class Video(BaseModel):
         return value if parse_aspect_ratio(value) is not None else ""
 
     @model_validator(mode="after")
+    def _loop_of_some_length(self) -> "Video":
+        """A loop that ends where it starts goes nowhere: saved by a version
+        that let one be set, it is left without its end."""
+
+        if self.loop_end is not None and self.loop_end <= (self.loop_start or 0):
+            self.loop_end = None
+
+        return self
+
+    @model_validator(mode="after")
     def _crop_one_way(self) -> "Video":
         """Cut to a shape or by margins, never both: the shape, if any."""
 

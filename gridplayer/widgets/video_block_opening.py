@@ -235,8 +235,7 @@ class OpeningControl(VideoBlockPart):
         block.audio.set_volume(block.video_params.volume)
         block.audio.set_muted(block.video_params.is_muted)
 
-        block.loop.set_start_time(block.video_params.loop_start)
-        block.loop.set_end_time(block.video_params.loop_end)
+        block.loop.put(block.video_params.loop_start, block.video_params.loop_end)
         block.set_rate(block.video_params.rate, is_silent=True)
 
         # for a live stream only: gone on from one, or over, it isn't any more

@@ -53,6 +53,10 @@ class MouseHideManager(ManagerBase):
     def hide_cursor(self) -> None:
         self.mouse_timer.stop()
 
+        # switched off since the timer was started
+        if not Settings().get("misc/mouse_hide"):
+            return
+
         if not self._ctx.video_blocks or is_modal_open():
             return
 

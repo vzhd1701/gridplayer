@@ -235,8 +235,10 @@ class SyncControl(VideoBlockPart):
         self.set_offset(0)
 
     def offset_dialog(self) -> None:
-        offset_ms = self._block.ctx.dialogs.ask_sync_offset(
-            self._block.parent(), self.offset
+        offset_ms = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_sync_offset(
+                self._block.parent(), self.offset
+            )
         )
 
         if offset_ms is not None:

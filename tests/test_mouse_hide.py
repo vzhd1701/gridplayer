@@ -8,6 +8,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QDialog, QWidget
 
 from gridplayer.player.managers.mouse_hide import MouseHideManager
+from gridplayer.settings import Settings
 
 
 @pytest.fixture
@@ -50,6 +51,16 @@ def test_left_on_show_resting_over_the_list_window(manager, mocker):
     mocker.patch.object(
         QApplication, "topLevelAt", return_value=QDialog(manager.player)
     )
+
+    manager.hide_cursor()
+
+    assert QApplication.overrideCursor() is None
+
+
+def test_not_hidden_once_switched_off(manager, mocker):
+    # by the timer started before it was
+    mocker.patch.object(QApplication, "topLevelAt", return_value=manager.player)
+    Settings().set("misc/mouse_hide", False)
 
     manager.hide_cursor()
 

@@ -415,6 +415,10 @@ class ActiveBlockManager(ManagerBase):
         if self.is_no_active_block:
             return False
 
+        # stopped or failed, it is on none
+        if not self._block.has_driver:
+            return False
+
         return self._block.video_driver.media_lib == MediaLib.MPV
 
     def is_active_multistream(self) -> bool:

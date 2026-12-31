@@ -93,7 +93,9 @@ class DeleteFileManager(ManagerBase):
         settings = Settings()
         is_permanent = settings.get("player/delete_mode") == DeleteMode.PERMANENT
 
-        if settings.get("player/ask_before_delete") and not self._is_confirmed(
+        # and always where it isn't the file the menu was opened on
+        is_asking = settings.get("player/ask_before_delete")
+        if (is_asking or self._app.menu.is_video_gone()) and not self._is_confirmed(
             path, is_permanent
         ):
             return

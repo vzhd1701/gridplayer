@@ -10,11 +10,12 @@ from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QPushButton
 
 from gridplayer.dialogs.subtitle_delay import SetSubtitleDelayDialog
 from gridplayer.params.static import MAX_SUBTITLE_DELAY_MS, MIN_SUBTITLE_DELAY_MS
+from tests.support.blocks import StandInCell
 
 OK, CANCEL = QDialogButtonBox.StandardButton.Ok, QDialogButtonBox.StandardButton.Cancel
 
 
-class _Block:
+class _Block(StandInCell):
     """A video's delay, and each time it was set: to what, and if quietly."""
 
     def __init__(self, delay_ms):

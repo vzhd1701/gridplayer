@@ -304,16 +304,21 @@ class AudioControl(VideoBlockPart):
     def languages_dialog(self) -> None:
         """Edit the languages this video would rather be heard in."""
 
-        languages = self._block.ctx.dialogs.ask_text(
-            self._block.parent(),
-            translate(
-                "Dialog - Set preferred audio languages",
-                "Preferred audio languages",
-                "Header",
+        languages = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_text(
+                self._block.parent(),
+                translate(
+                    "Dialog - Set preferred audio languages",
+                    "Preferred audio languages",
+                    "Header",
+                ),
+                self._block.video_params.audio_languages,
+                #: example of what to type: language codes, keep them as they are
+                placeholder=translate(
+                    "Dialog - Set preferred audio languages", "en, ja"
+                ),
             ),
-            self._block.video_params.audio_languages,
-            #: example of what to type: language codes, keep them as they are
-            placeholder=translate("Dialog - Set preferred audio languages", "en, ja"),
+            is_of_cell=True,
         )
 
         if languages is not None:
@@ -476,11 +481,15 @@ class AudioControl(VideoBlockPart):
         """Pick audio files to play this video with, in a dialog over the
         parent: the player's window, else."""
 
-        files = self._block.ctx.dialogs.ask_files(
-            parent or self._block.parent(),
-            translate("Dialog - Add external audio", "Add External Audio", "Header"),
-            Path(self._block.video_params.uri).parent,
-            _files_filter(),
+        files = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_files(
+                parent or self._block.parent(),
+                translate(
+                    "Dialog - Add external audio", "Add External Audio", "Header"
+                ),
+                Path(self._block.video_params.uri).parent,
+                _files_filter(),
+            )
         )
 
         if files is not None:
@@ -834,7 +843,11 @@ class AudioControl(VideoBlockPart):
         if not self.tracks:
             return
 
-        self._block.ctx.dialogs.set_audio_delay(self._block.parent(), self._block)
+        self._block.ask(
+            lambda: self._block.ctx.dialogs.set_audio_delay(
+                self._block.parent(), self._block
+            )
+        )
 
     @only_initialized
     def get_delay(self) -> str:

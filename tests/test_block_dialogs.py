@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QDialog, QFileDialog, QSpinBox
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_parts import part_classes
-from tests.support.blocks import stand_in_dialogs
+from tests.support.blocks import answering, stand_in_dialogs
 
 # what each question is asked with, past the parent
 ASKED = {
@@ -88,7 +88,7 @@ def _called(part_name, method):
 
     part_class = part_classes()[part_name]
     part = MagicMock(spec=part_class)
-    part._block = MagicMock()
+    part._block = answering(MagicMock())
     part._block.ctx.dialogs = stand_in_dialogs()
 
     inspect.unwrap(getattr(part_class, method))(part)
@@ -110,6 +110,24 @@ def test_a_window_cancelled_changes_nothing(part_name, method, sets):
     attrgetter(sets)(part).assert_not_called()
 
 
+def test_every_part_asks_through_its_block():
+    """The answer dropped once the cell is gone, or on another video: by
+    VideoBlock.ask."""
+
+    past_it = {
+        (name, method)
+        for name, part_class in part_classes().items()
+        for method, function in vars(part_class).items()
+        if inspect.isfunction(function)
+        and "ctx.dialogs.ask_"
+        in (source := inspect.getsource(inspect.unwrap(function)))
+        and "self._block.ask(" not in source
+    }
+
+    # goes by the bookmarks it was opened on as well
+    assert past_it == {("bookmarker", "rename")}
+
+
 def test_every_part_s_window_is_checked_for_cancel():
     """Those that ask, by what they call."""
 
@@ -128,7 +146,7 @@ def test_every_part_s_window_is_checked_for_cancel():
 
 
 def test_the_block_s_own_window_cancelled_changes_nothing():
-    block = MagicMock()
+    block = answering(MagicMock())
     block.ctx.dialogs = stand_in_dialogs()
     block.title = "Name"
 

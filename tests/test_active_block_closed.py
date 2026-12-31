@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+from gridplayer.params.static import VideoDeinterlaceMode
 from gridplayer.player.managers.active_block import ActiveBlockManager
+from tests.support.blocks import StandInCell
 from tests.support.managers import app_of, video_shown_alone
 
 
@@ -110,3 +112,11 @@ class TestOneVideoInSight:
         manager.forget_closed([closed])
 
         assert manager.block is None
+
+
+def test_one_with_no_player_has_every_effect_to_pick(mocker):
+    # stopped or failed: a key of the viewer's own asks as the menu does
+    manager = _manager(mocker, StandInCell())
+
+    assert manager.is_audio_effect_possible("night_mode")
+    assert manager.is_deinterlace_mode_possible(VideoDeinterlaceMode.AUTO)

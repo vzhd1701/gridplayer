@@ -670,7 +670,8 @@ calls  by_id  layout_edit, menu, video_parameters
 `MenuManager`
 
 ```text
-calls  fill_menu  video_parameters
+calls  fill_menu      video_parameters
+calls  is_video_gone  delete_file
 ```
 
 ## tray

@@ -12,7 +12,7 @@ from gridplayer.utils.errors.video_errors import ShownError
 from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_recovery import RecoveryControl
-from tests.support.blocks import stand_in_dialogs
+from tests.support.blocks import answering, stand_in_dialogs
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +29,7 @@ def _set_retries(mode, times=3):
 
 
 def _block(mocker, retries=0, countdown=0):
-    block = mocker.Mock()
+    block = answering(mocker.Mock())
     block.log = logging.getLogger("test")
     block.is_closing = False
     block.has_item_played = True

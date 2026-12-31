@@ -513,14 +513,14 @@ class Bookmarker(VideoBlockPart):
 
     def tell_end_held(self, end_action: VideoEndAction) -> None:
         """Say the video was paused at its start in place of the end action,
-        the bookmarks being edited."""
+        the bookmarks being edited, or a question about it open."""
 
         if self._manager is not None:
             self._manager.hold_end(end_action)
             return
 
-        # the box the name is typed in, or the colour picked in, has no room
-        # to say it: the video does
+        # the window a name is typed in, or a colour picked in, has no room to
+        # say it: the video does
         self._block.info_change.emit(
             #: ACTION is what the video does when it ends, as "Next File"
             translate("Bookmarks", "Paused at the start instead of “{ACTION}”").format(

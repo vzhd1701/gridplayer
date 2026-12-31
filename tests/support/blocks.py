@@ -54,6 +54,15 @@ def stand_in_dialogs(**answers):
     return dialogs
 
 
+def answering(block):
+    """A `Mock` of a VideoBlock that asks as the block does, the video asked
+    about still in it."""
+
+    block.ask = lambda question, is_of_cell=False: question()
+    block.same_video = lambda: lambda: True
+    return block
+
+
 def with_holds(block):
     """A `Mock` of a VideoBlock held and let go of as the block is, and standing
     still where it is held or its video says so."""
@@ -79,6 +88,16 @@ class StandInCell:
 
     # not kept paused by the app
     holds = frozenset()
+
+    # another video put in it, or closed, while something is asked of it
+    is_gone_on = False
+
+    def ask(self, question, is_of_cell=False):
+        answer = question()
+        return None if self.is_gone_on and not is_of_cell else answer
+
+    def same_video(self):
+        return lambda: not self.is_gone_on
 
     @property
     def is_paused(self):

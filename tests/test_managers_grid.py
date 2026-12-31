@@ -1052,3 +1052,18 @@ def test_only_so_many_changes_can_be_undone():
         undone += 1
 
     assert undone == UNDO_LIMIT
+
+
+def test_editing_left_for_single_mode_the_empty_cells_go_unplaced():
+    # the grid isn't laid out again while one video fills the window
+    manager = _make_grid_manager([])
+    manager._mode = GridMode.FIXED
+    manager.fixed.layout = GridLayout(max_rows=3, max_cols=3)
+    manager.fixed.set_editing(True)
+    manager.fixed.widgets()
+    assert len(manager.fixed.cells_in(300, 300)) == 9
+
+    manager.fixed.set_editing(False)
+
+    rows, cols = manager.fixed.layout.displayed_size()
+    assert len(manager.fixed.cells_in(300, 300)) == rows * cols
