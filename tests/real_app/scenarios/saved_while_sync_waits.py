@@ -45,6 +45,9 @@ def _one_waits(d):
         lambda: follow.sync.hold == SyncHold.WAITING and follow.is_paused, "waiting"
     )
     d.wait_until(lambda: not follow.is_state_change_in_progress, "paused")
+    # held at its end before, it says that time till the seek has landed: kept with
+    # it, it would be opened there, to be held at its end again
+    d.wait_until(lambda: follow.time < 1000, "at its start")
     return lead, follow
 
 
