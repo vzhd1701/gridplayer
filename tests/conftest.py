@@ -54,7 +54,8 @@ FEW_FILES = 3
 
 def pytest_xdist_auto_num_workers(config):
     """How many workers `-n auto` is, None for one a core. None are started for
-    the real app's scenarios, which go by the time things take."""
+    the real app's scenarios, which go by the time things take: CI's machines are
+    slow as it is, and `just test-real-app` says how many itself."""
 
     if config.option.markexpr == "real_app":
         return 0

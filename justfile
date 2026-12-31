@@ -73,8 +73,9 @@ clean-pyinstaller-dist:
 generate-resources:
     ./scripts/qt_resources/build_resources.sh
 
+# one a core at a time: they mostly wait for videos to play
 test-real-app:
-    uv run pytest tests/real_app -m real_app
+    uv run pytest tests/real_app -m real_app -n {{ num_cpus() }} --dist worksteal
 
 # docs/wiring, the maps of what the managers connect and filter, and of
 # their commands
