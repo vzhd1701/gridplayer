@@ -26,6 +26,9 @@ _HELD_ELSEWHERE = frozenset(
 )
 # times a file taken away as it was held is made again before giving up
 _TRIES = 5
+# Windows refuses to open a file in the moment another takes it away: how long
+# until it is tried again
+_REFUSED_S = 0.01
 
 
 class HeldFile:
@@ -53,8 +56,14 @@ class HeldFile:
 
         flags = os.O_RDWR | (os.O_CREAT if is_made else 0)
 
-        for _ in range(_TRIES):
-            fd = os.open(self.path, flags, 0o644)
+        for tries_left in reversed(range(_TRIES)):
+            try:
+                fd = os.open(self.path, flags, 0o644)
+            except PermissionError:
+                if sys.platform != "win32" or not tries_left:
+                    raise
+                time.sleep(_REFUSED_S)
+                continue
 
             try:
                 is_locked = _lock(fd)

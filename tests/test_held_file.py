@@ -51,6 +51,33 @@ def test_made_if_missing_and_kept_once_let_go(path):
     assert path.exists()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows' own")
+def test_held_though_refused_as_another_takes_it_away(path, monkeypatch):
+    refused = [PermissionError(errno.EACCES, "Permission denied")] * 2
+    really_open = os.open
+
+    def _open(*args):
+        if refused:
+            raise refused.pop()
+        return really_open(*args)
+
+    monkeypatch.setattr(held_file.os, "open", _open)
+    held = HeldFile(path)
+
+    assert held.try_hold()
+    held.let_go()
+
+
+def test_refused_for_good_is_told(path, monkeypatch):
+    def _open(*_args):
+        raise PermissionError(errno.EACCES, "Permission denied")
+
+    monkeypatch.setattr(held_file.os, "open", _open)
+
+    with pytest.raises(PermissionError):
+        HeldFile(path).try_hold()
+
+
 def test_let_go_and_removed(path):
     held = HeldFile(path)
     held.try_hold()
