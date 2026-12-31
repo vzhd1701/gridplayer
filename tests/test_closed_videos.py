@@ -26,7 +26,12 @@ class _Lists:
 def _block(name="a.mp4", **params):
     # named by its title, as a cell renamed is
     video = Video(uri=f"/videos/{name}", title=name, **params)
-    return SimpleNamespace(has_video=True, video_params=video, video_id=str(video.id))
+    return SimpleNamespace(
+        has_video=True,
+        video_params=video,
+        video_to_keep=video,
+        video_id=str(video.id),
+    )
 
 
 @pytest.fixture

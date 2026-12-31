@@ -391,7 +391,7 @@ def test_a_snapshot_taken_as_a_stopped_one_is_played_is_opened_paused(make_cell)
 
 class TestFailedAsItWasHeldForTheOthers:
     """Held, it is paused, to play once let go; failed, nothing holds it, nor
-    is to let it go."""
+    is to let it go. Tried again by itself, it is held till then as before."""
 
     @pytest.fixture
     def held(self, make_cell, tmp_path):
@@ -420,7 +420,7 @@ class TestFailedAsItWasHeldForTheOthers:
         assert held.is_video_initialized
         assert held.video_params.is_paused
 
-    def test_tried_again_by_itself_it_plays(self, make_cell):
+    def test_tried_again_by_itself_it_plays_once_the_others_are_there(self, make_cell):
         cell = make_cell()
         _resolve(cell)
         cell.sync._hold_at(SyncHold.WAITING, 0)
@@ -431,6 +431,14 @@ class TestFailedAsItWasHeldForTheOthers:
         _resolve(cell)
 
         assert cell.is_video_initialized
+        assert cell.sync.is_held
+        assert cell.is_meant_to_play
+
+        other = make_cell()
+        _resolve(other)
+        cell.sync.follow_clock(other, 0)
+
+        assert not cell.sync.is_held
         assert not cell.video_params.is_paused
 
 

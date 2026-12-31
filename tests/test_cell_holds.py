@@ -332,6 +332,76 @@ class TestOutOfTheTimeItFollows:
         cell.let_go(AWAY)
         assert not _is_still(cell)
 
+    @pytest.mark.parametrize("is_paused_with_others", [False, True])
+    def test_saved_meanwhile_it_is_as_the_viewer_wants(
+        self, cell, is_paused_with_others
+    ):
+        """Opened again, it is not held for anything to let it go."""
+
+        cell.sync._hold_at(SyncHold.WAITING, 0)
+        assert _is_still(cell)
+        if is_paused_with_others:
+            cell.sync.note_pause(True)
+
+        kept = cell.video_to_keep
+
+        assert kept.playback_state is (PAUSED if is_paused_with_others else PLAYING)
+        # it waits still
+        assert _is_still(cell)
+        assert cell.sync.is_held
+
+    def test_saved_as_it_is_held_at_its_end_it_stays_there(self, cell):
+        """Played from there, it would go on to the next file, or close."""
+
+        cell.sync._hold_at(SyncHold.ENDED, 0)
+        assert _is_still(cell)
+
+        assert cell.video_to_keep.playback_state is PAUSED
+
+    @pytest.mark.parametrize("hold", SyncHold)
+    def test_its_connection_lost_it_is_held_once_back(self, cell, hold):
+        """Not to play too early, or go on past its end."""
+
+        cell.sync._hold_at(hold, 0)
+        assert _is_still(cell)
+
+        assert cell.recovery.schedule_retry()
+        cell.reload()
+        cell.video_driver.set_time = lambda *_: None
+        cell.video_driver.up()
+
+        assert _is_still(cell)
+        assert cell.sync.hold is hold
+
+        cell.sync.let_go()
+        assert not _is_still(cell)
+
+    def test_not_to_be_had_again_it_is_held_no_more(self, cell):
+        """Played once the viewer has it tried again: nothing lets it go."""
+
+        cell.sync._hold_at(SyncHold.WAITING, 0)
+        assert _is_still(cell)
+        assert cell.recovery.schedule_retry()
+
+        cell.reload()
+        cell.error()
+
+        assert not cell.sync.is_held
+        assert cell.video_params.playback_state is PLAYING
+
+    def test_its_connection_lost_another_put_in_it_plays(self, cell, tmp_path):
+        touch(tmp_path, "b.mp4")
+        cell.sync._hold_at(SyncHold.WAITING, 0)
+        assert _is_still(cell)
+        assert cell.recovery.schedule_retry()
+
+        cell.navigation.next()
+        cell.video_driver.up()
+
+        assert cell.video_params.uri == tmp_path / "b.mp4"
+        assert not cell.sync.is_held
+        assert not _is_still(cell)
+
     def test_back_from_minimized_it_waits_for_the_others_still(self, cell):
         cell.sync._hold_at(SyncHold.ENDED, 0)
         cell.hold(AWAY)

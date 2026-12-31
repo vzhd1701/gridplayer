@@ -2021,6 +2021,19 @@ class VideoBlock(QWidget, VideoBlockParts):
         return self.video_params.is_paused
 
     @property
+    def video_to_keep(self) -> Video:
+        """Its video as it is saved, to be opened again: playing where only
+        Sync has it paused until its start, for its hold is not kept to let it
+        go. Not at its end: played there, it would go on to what comes after."""
+
+        if self.sync.is_waiting_to_play and not self.is_stopped:
+            return self.video_params.model_copy(
+                update={"playback_state": VideoInitialState.PLAYING}
+            )
+
+        return self.video_params
+
+    @property
     def is_meant_to_play(self) -> bool:
         """Playing, or held out of the time it follows to play once let go:
         paused or played again with the others playing. Not one that failed,

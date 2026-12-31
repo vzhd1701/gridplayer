@@ -3,7 +3,7 @@ import shutil
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock, call
+from unittest.mock import MagicMock, Mock, call
 from uuid import uuid4
 
 import pytest
@@ -462,12 +462,12 @@ def test_the_order_is_left_out_only_of_a_playlist_shuffled_by_its_own(whose):
     ctx = _ctx_with_grid(GridState())
     b, a = _video("b"), _video("a")
     blocks = [
-        SimpleNamespace(has_video=True, video_params=b),
-        SimpleNamespace(has_video=True, video_params=a),
+        SimpleNamespace(has_video=True, video_to_keep=b),
+        SimpleNamespace(has_video=True, video_to_keep=a),
     ]
-    ctx.video_blocks = SimpleNamespace(
-        videos=[b, a], blocks_for_ids=lambda _ids: blocks
-    )
+    ctx.video_blocks = MagicMock()
+    ctx.video_blocks.__iter__.return_value = blocks
+    ctx.video_blocks.blocks_for_ids.return_value = blocks
     manager, _parent = _make_manager(ctx)
     defaults = {"playlist/shuffle_on_load": whose != "playlist"}
     if whose == "playlist":

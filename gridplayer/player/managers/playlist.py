@@ -694,7 +694,10 @@ class PlaylistManager(ManagerBase):
         # videos trading places is no change to it. Not where only Settings
         # say so: it opens in the order saved, which would be lost.
         if PlaylistSettings().kept().get("playlist/shuffle_on_load"):
-            videos = sorted(self._ctx.video_blocks.videos, key=lambda v: str(v.uri))
+            videos = sorted(
+                (b.video_to_keep for b in self._ctx.video_blocks),
+                key=lambda v: str(v.uri),
+            )
             cells = grid_state.cells
             if cells:
                 ids = iter(str(v.id) for v in videos)
@@ -708,7 +711,7 @@ class PlaylistManager(ManagerBase):
             return videos, grid_state
 
         videos = [
-            b.video_params
+            b.video_to_keep
             for b in self._ctx.video_blocks.blocks_for_ids(
                 self._app.grid.layout_order()
             )

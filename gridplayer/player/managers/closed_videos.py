@@ -134,7 +134,7 @@ class ClosedVideosManager(ManagerBase):
         if not block.has_video or block.video_params.read_as_list:
             return None
 
-        video = block.video_params
+        video = block.video_to_keep
 
         return ClosedVideo(
             video=video.model_copy(deep=True),

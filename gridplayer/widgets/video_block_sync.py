@@ -30,6 +30,7 @@ from gridplayer.params.static import MAX_OFFSET_MS, SeekSyncMode
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.qt import translate
 from gridplayer.utils.time_txt import get_time_txt, offset_txt
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,
@@ -157,6 +158,12 @@ class SyncControl(VideoBlockPart):
     @property
     def is_paused_after(self) -> bool:
         return self._is_paused_after
+
+    @property
+    def is_waiting_to_play(self) -> bool:
+        """Held before its start, to play from there."""
+
+        return self.hold == SyncHold.WAITING and not self._is_paused_after
 
     @property
     def is_catching_up(self) -> bool:
@@ -602,6 +609,9 @@ class SyncControl(VideoBlockPart):
         loaded again."""
 
         self.hold = None
+        self._stop_watching()
+
+    def _stop_watching(self) -> None:
         self._start_timer.stop()
         self._hold_timer.stop()
         self._clock = None
@@ -618,7 +628,13 @@ class SyncControl(VideoBlockPart):
     def cleaning_up(self) -> None:
         """One that failed stays: not held any more, its start timer
         stopped. Paused by its hold alone, it plays once tried again, and so
-        does the next item of its list: nothing is left to let it go."""
+        does the next item of its list: nothing is left to let it go.
+
+        One about to be tried again by itself is held still, see reloaded."""
+
+        if self._block.phase is CellPhase.RECONNECTING:
+            self._stop_watching()
+            return
 
         if self.is_held and not self._is_paused_after and not self._block.is_closing:
             self._block.take_pause(False)

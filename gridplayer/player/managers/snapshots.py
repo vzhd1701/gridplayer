@@ -55,7 +55,7 @@ class SnapshotsManager(ManagerBase):
         blocks = self._ctx.video_blocks.blocks_for_ids(self._app.grid.layout_order())
         self._snapshots[_id] = Snapshot(
             grid_state=self._app.grid.grid_state().model_copy(),
-            videos=[v.video_params.model_copy() for v in blocks],
+            videos=[v.video_to_keep.model_copy() for v in blocks],
         )
 
     def cmd_delete_snapshot(self, _id: int) -> None:
