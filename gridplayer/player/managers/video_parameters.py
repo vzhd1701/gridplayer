@@ -1656,7 +1656,7 @@ def _state_of(block: VideoBlock) -> str:
         return STOPPED
     if not block.is_video_initialized:
         return LOADING
-    if block.video_params.is_paused:
+    if block.is_paused:
         return PAUSED
     return PLAYING
 

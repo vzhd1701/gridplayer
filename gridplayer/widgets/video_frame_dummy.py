@@ -119,8 +119,8 @@ class VideoFrameDummy(VideoFrameBase):
         self.load_video_finish(self._fake_media_track)
 
         self.time_changed.emit(0)
-        self.playback_status_changed.emit(media_input.video.is_paused)
-        if not media_input.video.is_paused:
+        self.playback_status_changed.emit(media_input.is_paused)
+        if not media_input.is_paused:
             self.play()
 
     def play(self) -> None:

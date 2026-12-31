@@ -63,6 +63,7 @@ from gridplayer.widgets.cell_chrome import (
     paint_idle_disc,
     paint_solid_outline,
 )
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.cell_phase import UNDER_WAY, CellPhase, may_follow
 from gridplayer.widgets.stacked_layout_floating import QStackedLayoutFloating
 from gridplayer.widgets.video_block_guards import (
@@ -235,6 +236,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         # that one sent again, the player having said otherwise first
         self._is_pause_asked_again = False
 
+        # kept paused by the app for a while, and why: see hold()
+        self._holds: set[CellHold] = set()
+
         # what the seek bar was last told to mark
         self._seek_marks: tuple[SeekMark, ...] = ()
 
@@ -382,6 +386,11 @@ class VideoBlock(QWidget, VideoBlockParts):
         if phase not in {CellPhase.LOADING, CellPhase.READY}:
             self._forget_pause_sent()
 
+        # Every player says whether it plays right after its load: what is
+        # asked before that is sent after it, or it would pass for the answer.
+        if before is CellPhase.LOADING and phase is CellPhase.READY:
+            self._is_state_change_in_progress = True
+
         # what counts down in one is not to go off in another
         self.recovery.phase_entered()
         self.stream.phase_entered(phase)
@@ -521,6 +530,8 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.is_file_let_go or self.is_closing:
             return
 
+        self.take_pause_sent()
+
         self.load = VideoLoad()
         self.overlay.set_is_live(False)
         self.forget_title()
@@ -548,6 +559,8 @@ class VideoBlock(QWidget, VideoBlockParts):
 
     def release_player(self) -> None:
         """Let its player go, waiting until it has."""
+
+        self.take_pause_sent()
 
         if self._phase is CellPhase.READY:
             self.enter(CellPhase.LOADING)
@@ -1017,7 +1030,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             return
 
         if is_stopped:
-            if self._is_video_stopped_in_tray or self.video_params.is_paused:
+            if self._is_video_stopped_in_tray or self.is_paused:
                 return
 
             if not self.audio.tracks or isinstance(
@@ -1190,7 +1203,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         if not self.is_playable:
             return False
 
-        return not self.is_still or self.still.is_timed or self.video_params.is_paused
+        return not self.is_still or self.still.is_timed or self.is_paused
 
     @property
     def is_loading(self) -> bool:
@@ -1310,15 +1323,34 @@ class VideoBlock(QWidget, VideoBlockParts):
         return min((time_ms for time_ms in due if time_ms is not None), default=None)
 
     def playback_status_changed(self, is_paused: bool) -> None:
-        on_way = self._pause_on_its_way
+        on_way, self._pause_on_its_way = self._pause_on_its_way, None
 
         self._is_state_change_in_progress = False
-        self._pause_on_its_way = None
         self._in_progress_timer.stop()
 
-        self._set_playback_state(
-            VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING
+        # asked for meanwhile: a hold's pause as it was set playing, a play
+        # as it was let go before its pause landed
+        wanted, self._wanted_pause = self._wanted_pause, None
+
+        # Said otherwise than what was sent: lost, as a pause sent while a
+        # load's play is still landing is (a held video loaded again), and
+        # this the state before it. Sent again, once: a player that keeps
+        # to its own stays as it says.
+        is_lost = (
+            wanted is None
+            and on_way is not None
+            and is_paused != on_way
+            and not self._is_pause_asked_again
         )
+        if is_lost:
+            wanted = on_way
+
+        # held, it says nothing of what the viewer wants; nor does what it is
+        # about to be told otherwise of
+        if self._holds:
+            self.is_paused_change.emit(self.is_paused)
+        else:
+            self.take_pause(is_paused if wanted is None else wanted)
 
         self.still.follow_pause()
 
@@ -1326,22 +1358,13 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.buffering.stop()
         else:
             self.buffering.watch()
+            # played from the tray, by a media key
+            if self.ctx.is_video_decoding_stopped:
+                self.set_video_decoding_stopped(True)
 
-        # asked for meanwhile: a hold's pause as it was set playing, a play
-        # as it was let go before its pause landed
-        wanted, self._wanted_pause = self._wanted_pause, None
-        if wanted is not None:
-            self.set_own_pause(wanted)
-            return
-
-        # Said otherwise than what was sent: lost, as a pause sent while a
-        # load's play is still landing is (a held video loaded again), and
-        # this the state before it. Sent again, once: a player that keeps
-        # to its own stays as it says.
-        is_lost = on_way is not None and is_paused != on_way
-        if is_lost and not self._is_pause_asked_again:
-            self.set_own_pause(on_way)
-            self._is_pause_asked_again = True
+        if wanted is not None and wanted != is_paused:
+            self._ask_player(wanted)
+            self._is_pause_asked_again = is_lost
 
     def _call_off_all_to_come(self) -> None:
         """Stopped, nothing is left to start it again by itself: a reconnect
@@ -1398,14 +1421,14 @@ class VideoBlock(QWidget, VideoBlockParts):
             # state comes from session defaults before any VLC callback, and
             # snapshots can overwrite the model before the callback lands).
             # Still sync the overlay so the play/pause button isn't stuck.
-            self.is_paused_change.emit(self.video_params.is_paused)
+            self.is_paused_change.emit(self.is_paused)
             if state is VideoInitialState.STOPPED:
                 self.is_stopped_change.emit(True)
                 self.overlay_control.offer()
             return
 
         self.video_params.playback_state = state
-        self.is_paused_change.emit(self.video_params.is_paused)
+        self.is_paused_change.emit(self.is_paused)
         self.is_stopped_change.emit(self.is_stopped)
         was_filled = self.autoFillBackground()
         self.sync_cell_background()
@@ -1450,6 +1473,8 @@ class VideoBlock(QWidget, VideoBlockParts):
             snapshot.deinterlace,
             snapshot.deinterlace_mode,
         ):
+            # to play or be paused as it says, not as asked a moment before
+            self._forget_pause_sent()
             self._take_snapshot_params(snapshot)
             self.reload()
             return
@@ -1713,7 +1738,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.enter(CellPhase.LOADING)
 
         self._is_state_change_in_progress = True
-        self._pause_on_its_way = False
+        self._pause_on_its_way = bool(self._holds)
         self._is_pause_asked_again = False
         self._in_progress_timer.start()
         self._set_playback_state(VideoInitialState.PLAYING)
@@ -1744,7 +1769,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         # Stopped, with the picture it paused on over it: a picture of the
         # old shape. Opened again instead, as before turns were live.
-        if self.is_live and self.video_params.is_paused:
+        if self.is_live and self.is_paused:
             self.reload()
             return
 
@@ -1913,6 +1938,11 @@ class VideoBlock(QWidget, VideoBlockParts):
                 VideoInitialState.PAUSED if paused else VideoInitialState.PLAYING
             )
 
+        # with the window minimized, by the media keys; one out of sight in
+        # Single Mode is to play once it is seen
+        if not paused:
+            self.let_go(CellHold.AWAY)
+
         # held out of the time it follows, it plays once back in it
         if self.sync.is_held:
             self.sync.note_pause(paused)
@@ -1921,10 +1951,66 @@ class VideoBlock(QWidget, VideoBlockParts):
         self.set_own_pause(paused)
 
     @property
+    def holds(self) -> frozenset[CellHold]:
+        return frozenset(self._holds)
+
+    def hold(self, *holds: CellHold) -> None:
+        """Paused by the app for a while, till let go of by every one that
+        holds it. What the viewer wants of it, before or meanwhile, is kept,
+        and what it does then."""
+
+        # with no video yet, it is opened so
+        if self._holds or not holds or not self.has_video:
+            self._holds.update(holds)
+            return
+
+        self.take_pause_sent()
+        is_paused = self.video_params.is_paused
+        self._holds.update(holds)
+
+        if not is_paused:
+            self._ask_player(True)
+
+        self.is_paused_change.emit(self.is_paused)
+
+    def let_go(self, *holds: CellHold) -> None:
+        """No longer held for these: playing, if nothing else holds it and
+        the viewer wants it to."""
+
+        if self._holds.isdisjoint(holds):
+            return
+
+        self._holds.difference_update(holds)
+
+        if self._holds:
+            return
+
+        if not self.video_params.is_paused:
+            self._ask_player(False)
+
+        self.is_paused_change.emit(self.is_paused)
+
+    @property
+    def is_paused(self) -> bool:
+        """Standing still, or to be once it is up: as the viewer wants it,
+        which is what its video says, or held."""
+
+        return bool(self._holds) or self.video_params.is_paused
+
+    @property
+    def is_pause_wanted(self) -> bool:
+        """Paused, or about to be, but for what holds it."""
+
+        return self.video_params.is_paused if self._holds else self.is_paused_soon
+
+    @property
     def is_paused_soon(self) -> bool:
-        """Paused, or about to be: the last asked for, waiting its turn;
-        else the play or pause on its way (a load to play among them); else
-        as it is."""
+        """Paused, or about to be: held; else the last asked for, waiting its
+        turn; else the play or pause on its way (a load to play among them);
+        else as it is."""
+
+        if self._holds:
+            return True
 
         if self._wanted_pause is not None:
             return self._wanted_pause
@@ -1938,15 +2024,16 @@ class VideoBlock(QWidget, VideoBlockParts):
     def is_meant_to_play(self) -> bool:
         """Playing, or held out of the time it follows to play once let go:
         paused or played again with the others playing. Not one that failed,
-        unless about to play the next item of its list."""
+        unless about to play the next item of its list; nor one the app holds
+        for a while."""
 
         if self.is_error:
-            return self.recovery.is_skip_counting and not self.video_params.is_paused
+            return self.recovery.is_skip_counting and not self.is_paused
 
         if self.sync.is_held:
-            return not self.sync.is_paused_after
+            return not (self._holds or self.sync.is_paused_after)
 
-        return not self.video_params.is_paused
+        return not self.is_paused
 
     def set_own_pause(self, paused: bool) -> None:
         """Play or pause, held out of the time it follows or not. Asked
@@ -1971,7 +2058,8 @@ class VideoBlock(QWidget, VideoBlockParts):
                 # said to the player once it is up: a load begun over the one
                 # under way would lose it
                 if paused != self.video_params.is_paused:
-                    self._wanted_pause = paused
+                    if not self._holds:
+                        self._wanted_pause = paused
                     self.take_pause(paused)
 
             case CellPhase.FAILED:
@@ -1981,7 +2069,22 @@ class VideoBlock(QWidget, VideoBlockParts):
                     self.take_pause(paused)
 
             case CellPhase.READY:
-                self._pause_player(paused)
+                # held, its player is paused already, and stays so
+                if self._holds:
+                    self.take_pause(paused)
+                else:
+                    self._pause_player(paused)
+
+    def _ask_player(self, paused: bool) -> None:
+        """The player told, whatever the viewer wants: now, or once it is up
+        or has done what it was told before."""
+
+        if self._phase is CellPhase.LOADING or (
+            self._phase is CellPhase.READY and self._is_state_change_in_progress
+        ):
+            self._wanted_pause = paused
+        elif self._phase is CellPhase.READY:
+            self._send_pause(paused)
 
     def _pause_player(self, paused: bool) -> None:
         if self._is_state_change_in_progress:
@@ -1992,6 +2095,12 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         if self.video_params.is_paused == paused:
             return
+
+        self._send_pause(paused)
+
+    def _send_pause(self, paused: bool) -> None:
+        # the last word: not what was to be sent once its load was up
+        self._wanted_pause = None
 
         self._is_state_change_in_progress = True
         self._pause_on_its_way = paused
@@ -2010,6 +2119,13 @@ class VideoBlock(QWidget, VideoBlockParts):
             VideoInitialState.PAUSED if paused else VideoInitialState.PLAYING
         )
 
+    def take_pause_sent(self) -> None:
+        """What was asked for last, though its player is yet to say it does:
+        about to be let go, or held, it may never, or say it of the hold."""
+
+        if self._phase is CellPhase.READY:
+            self.take_pause(self.is_pause_wanted)
+
     def play_pause(self) -> None:
         """Play or pause as the viewer asked, the others following where
         playing and pausing is synced (see VideoBlocksManager)."""
@@ -2022,10 +2138,11 @@ class VideoBlock(QWidget, VideoBlockParts):
         if self.is_still and not self.is_pausable:
             return
 
-        is_paused = not self.video_params.is_paused
+        is_paused = not self.is_paused
 
-        # the viewer's own, out of the time it follows or not
+        # the viewer's own, out of the time it follows or not, held or not
         self.sync.drop()
+        self.let_go(*CellHold)
         self.set_pause(is_paused)
 
         self.sync_pause.emit(is_paused)

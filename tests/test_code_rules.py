@@ -289,3 +289,30 @@ def test_vendored_code_is_as_it_was(path):
         f"{path} is vendored: put what you need in a module of the app's own. If"
         " it was updated on purpose, put its new sum in VENDORED"
     )
+
+
+# where what the viewer wants is taken apart from whether the video stands still
+WANTED_PAUSED = {"widgets/video_block.py"}
+
+
+def _wanted_paused(source: str) -> list[int]:
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Attribute)
+        and node.attr == "is_paused"
+        and isinstance(node.value, ast.Attribute)
+        and node.value.attr == "video_params"
+    ]
+
+
+def test_whether_a_video_stands_still_is_asked_of_its_cell():
+    """`block.is_paused`: its `video_params` say only what the viewer wants of it,
+    also while the app holds it paused (VideoBlock.hold)."""
+
+    assert _found(_wanted_paused, but=WANTED_PAUSED) == []
+
+
+def test_one_asked_of_the_params_is_seen():
+    assert _wanted_paused("x = self._block.video_params.is_paused") == [1]
+    assert _wanted_paused("x = block.is_paused") == []

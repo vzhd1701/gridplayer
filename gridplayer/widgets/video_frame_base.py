@@ -1093,7 +1093,7 @@ class VideoFrameBase(QWidget, metaclass=QABC):
         self._transform = video.transform
         self._shared_to_follow = None
 
-        self._is_paused_on_load = video.is_paused
+        self._is_paused_on_load = media_input.is_paused
         self._is_playback_started = False
 
         self.video_driver.load_video(media_input)

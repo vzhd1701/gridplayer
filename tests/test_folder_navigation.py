@@ -3,7 +3,6 @@ of the folders under the one it started in."""
 
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtWidgets import QApplication
@@ -17,10 +16,10 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
-from gridplayer.player.managers.video_blocks import VideoBlocks, VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.cell_phase import CellPhase
 from tests.support.blocks import block_context, dummy_frame
 from tests.support.files import touch
@@ -377,24 +376,24 @@ class TestWhileTheTreeIsLookedThrough:
         assert block.video_params.is_paused
 
     @pytest.mark.parametrize("is_playing", [True, False])
-    def test_minimized_meanwhile_the_next_one_is_paused_where_this_one_played(
+    def test_minimized_meanwhile_the_next_one_plays_once_the_window_is_back(
         self, make_block, tree, held_scans, is_playing
     ):
-        """It plays again as the window is back; one paused would not."""
+        """This one paused or not: it was asked for."""
 
         block = make_block(tree / "a.mp4", is_dir_recursive=True)
         block.set_pause(not is_playing)
-        blocks = VideoBlocks()
-        blocks.append(block)
         block.navigation.next()
 
-        VideoBlocksManager.pause_for_a_while(
-            SimpleNamespace(_ctx=SimpleNamespace(video_blocks=blocks))
-        )
+        block.hold(CellHold.AWAY)
         held_scans.finish()
 
         assert _uri(block) == tree / "b.mp4"
-        assert block.video_params.is_paused == is_playing
+        assert block.is_paused
+
+        block.let_go(CellHold.AWAY)
+
+        assert not block.is_paused
 
     @pytest.fixture
     def deleted(self, make_block, tree, held_scans):

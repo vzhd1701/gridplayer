@@ -71,7 +71,7 @@ def _playing(d):
     )
 
     d.act(first, "playback.play_pause")
-    d.wait_until(lambda: not first.video_params.is_paused, "a plays")
+    d.wait_until(lambda: not first.is_paused, "a plays")
     before = grab_cell(first)
     time_before = first.time
     d.check_soon(
@@ -80,10 +80,10 @@ def _playing(d):
         lambda: (time_before, first.time),
     )
     d.check_soon("the picture moves", lambda: grab_cell(first) != before)
-    d.stays("b stays paused", lambda: second.video_params.is_paused, 1.5)
+    d.stays("b stays paused", lambda: second.is_paused, 1.5)
 
     d.act(first, "playback.play_pause")
-    d.wait_until(lambda: first.video_params.is_paused, "a pauses")
+    d.wait_until(lambda: first.is_paused, "a pauses")
     d.wait(0.3)
     paused_at = first.time
     still = grab_cell(first)

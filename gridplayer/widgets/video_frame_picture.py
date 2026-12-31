@@ -470,7 +470,7 @@ class VideoFramePicture(PaintedVideoFrame, VideoFrameBase):
         super().load_video(media_input)
 
         self._generation += 1
-        self._is_paused_on_load = media_input.video.is_paused
+        self._is_paused_on_load = media_input.is_paused
         self._frame_count = 0
         self._still = None
         self._picture = media_input.video.picture

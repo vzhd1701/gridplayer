@@ -304,10 +304,7 @@ def playback_picked(
 
 
 def is_any_playing(blocks: list[VideoBlock]) -> bool:
-    return any(
-        block.is_video_initialized and not block.video_params.is_paused
-        for block in blocks
-    )
+    return any(block.is_video_initialized and not block.is_paused for block in blocks)
 
 
 def set_paused(block: VideoBlock, is_paused: bool) -> None:
@@ -318,7 +315,7 @@ def set_paused(block: VideoBlock, is_paused: bool) -> None:
         block.set_pause(is_paused)
         return
 
-    if block.video_params.is_paused != is_paused:
+    if block.is_paused != is_paused:
         block.play_pause()
 
 

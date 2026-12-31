@@ -236,15 +236,14 @@ video_blocks.video_count_changed
     10. media_session.refresh
 
 video_blocks.videos_reloaded
-    1. window_state.take_new_cells
-    2. grid.reload_video_grid
-    3. grid_edit.refresh
-    4. tile_edit.refresh
-    5. playlist.update_window_title
-    6. active_block.update_active_under_mouse
-    7. mouse_hide.show_cursor
-    8. single_mode.take_new_cells
-    9. media_session.refresh
+    1. grid.reload_video_grid
+    2. grid_edit.refresh
+    3. tile_edit.refresh
+    4. playlist.update_window_title
+    5. active_block.update_active_under_mouse
+    6. mouse_hide.show_cursor
+    7. single_mode.take_new_cells
+    8. media_session.refresh
 
 video_blocks.videos_removed
     1. active_block.forget_closed
@@ -259,9 +258,6 @@ window_state.away_changed
 
 window_state.closing
     1. player.stop_managers
-
-window_state.pause_on_minimize
-    1. video_blocks.pause_for_a_while
 ```
 
 ## Video blocks

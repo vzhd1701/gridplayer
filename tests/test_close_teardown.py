@@ -12,6 +12,7 @@ from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
@@ -177,10 +178,12 @@ def test_reload_keeps_the_cells_until_new_ones_take_their_places(blocks_manager)
 
     names = {id(block.video_params): block.id for block in manager._ctx.video_blocks}
 
-    places = []
+    places, held = [], []
+    manager._ctx.video_blocks.by_id("b").holds = {CellHold.AWAY}
 
-    def _add(video, place):
+    def _add(video, place, holds):
         places.append(place)
+        held.append(holds)
         block = _StubBlock(events, names[id(video)] + "'")
         manager._ctx.video_blocks.append(block)
         events.append(("add", block.id))
@@ -211,6 +214,7 @@ def test_reload_keeps_the_cells_until_new_ones_take_their_places(blocks_manager)
     ]
     assert [block.id for block in manager._ctx.video_blocks] == ["a'", "b'"]
     assert places == ["place of a", "place of b"]
+    assert held == [frozenset(), {CellHold.AWAY}]
 
 
 def _playing_counts(manager):
@@ -247,7 +251,7 @@ def test_reloaded_all_play_on_without_a_moment_of_none_playing(blocks_manager):
 
     names = iter(("c", "d"))
 
-    def _add(video, place):
+    def _add(_video, _place, _holds):
         block = _StubBlock(events, next(names))
         manager._ctx.video_blocks.append(block)
         # as a cell has it told as it is made

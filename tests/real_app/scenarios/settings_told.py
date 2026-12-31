@@ -217,7 +217,7 @@ def _strip_changed(d) -> None:
         _change_in(d, big, "playlist.settings", change)
 
     def state():
-        return [(c.isVisible(), not c.video_params.is_paused) for c in others]
+        return [(c.isVisible(), not c.is_paused) for c in others]
 
     d.check("the others out of sight, paused", state() == [(False, False)] * 2)
 

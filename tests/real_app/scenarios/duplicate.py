@@ -62,7 +62,7 @@ def scenario(d):
     middle = cell_named(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
     d.run(middle, "active_block.do", "set_pause", True)
-    d.wait_until(lambda: middle.video_params.is_paused, "paused")
+    d.wait_until(lambda: middle.is_paused, "paused")
     if middle.video_params.is_muted:
         d.act(middle, "audio.mute_unmute")
     d.act(middle, "view.zoom.in")
@@ -75,7 +75,7 @@ def scenario(d):
     d.check("Reorder to Fit still on", d.managers.grid.is_reordered())
     d.wait_until(lambda: copy.is_video_initialized, "the copy loaded")
     # as the player has it, once it has had time to say
-    d.stays("paused", lambda: copy.video_params.is_paused, 1.0)
+    d.stays("paused", lambda: copy.is_paused, 1.0)
     d.check("where it was", abs(copy.time - position) < 500, (copy.time, position))
     d.check(
         "zoomed as it is",

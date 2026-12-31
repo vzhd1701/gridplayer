@@ -100,7 +100,7 @@ def scenario(d):
     d.check_soon("Space folds a card", lambda: window.effects_card.is_folded)
     d.stays(
         "and the videos play on",
-        lambda: not any(x.video_params.is_paused for x in d.cells),
+        lambda: not any(x.is_paused for x in d.cells),
         0.3,
     )
 

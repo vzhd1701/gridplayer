@@ -6,11 +6,11 @@ from gridplayer.models.video import Video
 from gridplayer.mpv_player.deinterlace import makes_field_pictures
 from gridplayer.params.static import SeekAim, VideoInitialState
 from gridplayer.widgets.video_frame_base import DEFAULT_FPS, VideoFrameBase
-from tests.support.blocks import seek_part_of
+from tests.support.blocks import seek_part_of, with_holds
 
 
 def _stepping_block(mocker, fps, time=0, steps_own_frames=False):
-    block = mocker.Mock()
+    block = with_holds(mocker.Mock())
     block.video_params = Video(
         uri="http://example.com/a.mp4", playback_state=VideoInitialState.PAUSED
     )

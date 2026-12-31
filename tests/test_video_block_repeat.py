@@ -19,11 +19,11 @@ from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
 from gridplayer.widgets.video_block_navigation import NavigationControl
-from tests.support.blocks import overlay_part_of, seek_part_of
+from tests.support.blocks import overlay_part_of, seek_part_of, with_holds
 
 
 def _block(mocker, **video_kwargs):
-    block = mocker.Mock()
+    block = with_holds(mocker.Mock())
     block.video_params = Video(uri="http://example.com/a.mp4", **video_kwargs)
     # no bookmarks being edited to hold the video where it is
     block.bookmarker.is_editing = False
@@ -309,7 +309,7 @@ def test_set_video_playing_starts_load(mocker):
 
 
 def test_set_pause_uninitialized_stopped_loads(mocker):
-    block = mocker.Mock()
+    block = with_holds(mocker.Mock())
     block._is_state_change_in_progress = False
     block._phase = CellPhase.STOPPED
     block.sync.is_held = False
@@ -324,7 +324,7 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
 
 
 def test_set_pause_uninitialized_pause_is_noop(mocker):
-    block = mocker.Mock()
+    block = with_holds(mocker.Mock())
     block._is_state_change_in_progress = False
     block._phase = CellPhase.STOPPED
     block.sync.is_held = False

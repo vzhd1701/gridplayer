@@ -76,7 +76,7 @@ def scenario(d):
     )
 
     d.check("the menu opens still", len(_menu(d, b)) > 10)
-    if b.video_params.is_paused:
+    if b.is_paused:
         d.act(b, "playback.play_pause")
     _is_playing_on(d, b)
 

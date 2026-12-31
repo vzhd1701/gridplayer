@@ -48,7 +48,7 @@ def scenario(d):
     d.open(d.media.fragmented / "video.mp4")
     cell = d.wait_for_cell("video.mp4")
     cell.set_pause(True)
-    d.wait_until(lambda: cell.video_params.is_paused, "paused")
+    d.wait_until(lambda: cell.is_paused, "paused")
 
     length_s = cell.video_driver.length / 1000
     one_percent_s = length_s / 100

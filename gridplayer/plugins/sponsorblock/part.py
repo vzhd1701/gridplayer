@@ -210,7 +210,7 @@ class SponsorBlockControl(VideoBlockPart):
             self._span_left_alone = None
             return False
 
-        if span == self._span_left_alone or block.video_params.is_paused:
+        if span == self._span_left_alone or block.is_paused:
             return False
 
         if span.end_ms - block.time < SKIP_MIN_MS:

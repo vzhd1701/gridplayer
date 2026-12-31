@@ -10,7 +10,8 @@ from gridplayer.player.managers.single_mode import SingleModeManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.layout.boxes import Weights
 from gridplayer.utils.layout.strip import strip_weights
-from tests.support.blocks import Cells
+from gridplayer.widgets.cell_hold import CellHold
+from tests.support.blocks import Cells, with_holds
 from tests.support.managers import app_of, tell_of_settings
 
 
@@ -19,9 +20,12 @@ def _block(mocker, *, block_id, is_paused, is_stopped=False):
     vb.id = block_id
     vb.video_id = block_id
     vb.video_params.is_paused = is_paused
-    vb.is_meant_to_play = not is_paused
     vb.is_stopped = is_stopped
-    return vb
+    return with_holds(vb)
+
+
+def _held(*blocks):
+    return [CellHold.SINGLE_MODE in vb.holds for vb in blocks]
 
 
 def _manager(mocker, blocks, active, pause_background=True):
@@ -41,7 +45,7 @@ def _manager(mocker, blocks, active, pause_background=True):
     return manager
 
 
-def test_single_mode_pauses_only_playing_background(mocker):
+def test_single_mode_holds_those_in_the_background(mocker):
     active = _block(mocker, block_id="a", is_paused=False)
     playing = _block(mocker, block_id="b", is_paused=False)
     paused = _block(mocker, block_id="c", is_paused=True)
@@ -50,28 +54,61 @@ def test_single_mode_pauses_only_playing_background(mocker):
 
     manager.single_mode_on()
 
-    playing.set_pause.assert_called_once_with(True)
-    paused.set_pause.assert_not_called()
-    stopped.set_pause.assert_not_called()
-    stopped.stop_playback.assert_not_called()
+    # what is wanted of them is not touched, held or not
+    assert _held(playing, paused, stopped) == [True] * 3
+    assert _held(active) == [False]
+    for vb in (active, playing, paused, stopped):
+        vb.set_pause.assert_not_called()
+        vb.stop_playback.assert_not_called()
     playing.hide.assert_called_once()
     paused.hide.assert_called_once()
     stopped.hide.assert_called_once()
 
 
-def test_single_mode_off_resumes_only_paused_playing(mocker):
+def test_single_mode_off_lets_go_of_them(mocker):
     active = _block(mocker, block_id="a", is_paused=False)
     playing = _block(mocker, block_id="b", is_paused=False)
     stopped = _block(mocker, block_id="d", is_paused=True, is_stopped=True)
     manager = _manager(mocker, [active, playing, stopped], active)
     manager.single_mode_on()
-    playing.set_pause.reset_mock()
 
     manager.single_mode_off()
 
-    playing.set_pause.assert_called_once_with(False)
-    stopped.set_pause.assert_not_called()
-    stopped.stop_playback.assert_not_called()
+    assert _held(active, playing, stopped) == [False] * 3
+    for vb in (active, playing, stopped):
+        vb.set_pause.assert_not_called()
+        vb.stop_playback.assert_not_called()
+
+
+def test_the_next_video_is_let_go_and_the_one_before_held(mocker):
+    """Minimized too, by a media key: asked for, it plays."""
+
+    first, second, third = (_block(mocker, block_id=i, is_paused=False) for i in "abc")
+    manager = _manager(mocker, [first, second, third], first)
+    manager.single_mode_on()
+    for vb in (first, second, third):
+        vb.hold(CellHold.AWAY)
+
+    manager.next_single_video()
+
+    assert first.holds == {CellHold.SINGLE_MODE, CellHold.AWAY}
+    assert second.holds == frozenset()
+    assert third.holds == {CellHold.SINGLE_MODE, CellHold.AWAY}
+
+
+def test_the_setting_changed_or_the_strip_shown_they_are_held_as_it_says(mocker):
+    blocks = [_block(mocker, block_id=i, is_paused=False) for i in "abc"]
+    manager = _manager(mocker, blocks, blocks[0])
+    manager.single_mode_on()
+
+    PlaylistSettings().set("playlist/pause_background_videos", False)
+    assert _held(*blocks) == [False] * 3
+
+    PlaylistSettings().set("playlist/pause_background_videos", True)
+    assert _held(*blocks) == [False, True, True]
+
+    PlaylistSettings().set("playlist/single_mode_strip", StripMode.SWAP)
+    assert _held(*blocks) == [False] * 3
 
 
 def test_single_mode_does_not_pause_when_setting_off(mocker):
@@ -81,6 +118,7 @@ def test_single_mode_does_not_pause_when_setting_off(mocker):
 
     manager.single_mode_on()
 
+    assert _held(playing) == [False]
     playing.set_pause.assert_not_called()
     playing.hide.assert_called_once()
 
@@ -91,8 +129,10 @@ def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
     manager._app.active_block.update_active_under_mouse = mocker.Mock()
     manager.single_mode_on()
 
-    # paused in the background, and opened again so
-    new = [_block(mocker, block_id=f"{i}2", is_paused=i != "b") for i in "abc"]
+    # held in the background, and opened again so
+    new = [_block(mocker, block_id=f"{i}2", is_paused=False) for i in "abc"]
+    for vb in (new[0], new[2]):
+        vb.hold(CellHold.SINGLE_MODE)
     manager._ctx.video_blocks = Cells(new)
     manager.take_new_cells(dict(zip(old, new, strict=True)))
 
@@ -104,9 +144,7 @@ def test_single_mode_goes_on_in_the_cells_of_a_reload(mocker):
     # and plays them once left, as before the reload
     manager.single_mode_off()
 
-    new[0].set_pause.assert_called_once_with(False)
-    new[2].set_pause.assert_called_once_with(False)
-    new[1].set_pause.assert_not_called()
+    assert _held(*new) == [False] * 3
 
 
 class _Cell(QWidget):
@@ -119,6 +157,7 @@ class _Cell(QWidget):
         self.id = video_id
         self.video_id = video_id
         self.sizes = []
+        self.holds = set()
         # its overlay's buttons that size its cell, none here
         self.cell_size = SimpleNamespace(
             set_sizable=lambda *_args: None, forget_steps=lambda: None
@@ -130,9 +169,11 @@ class _Cell(QWidget):
     def resizeEvent(self, event):
         self.sizes.append((event.size().width(), event.size().height()))
 
-    @property
-    def is_meant_to_play(self):
-        return not self.video_params.is_paused
+    def hold(self, *holds):
+        self.holds |= set(holds)
+
+    def let_go(self, *holds):
+        self.holds -= set(holds)
 
 
 @pytest.mark.parametrize(
@@ -345,12 +386,8 @@ def test_show_big_does_nothing_out_of_single_mode():
     window.close()
 
 
-def test_next_video_takes_the_big_place_and_the_strip_keeps_playing(mocker):
+def test_next_video_takes_the_big_place_and_the_strip_keeps_playing():
     window, cells, _ctx, _grid, single_mode = _strip_grid()
-    for cell in cells:
-        cell.video_params = SimpleNamespace(is_paused=False)
-        cell.set_pause = mocker.Mock()
-
     single_mode.single_mode_on()
     single_mode.next_single_video()
     QApplication.processEvents()
@@ -358,14 +395,13 @@ def test_next_video_takes_the_big_place_and_the_strip_keeps_playing(mocker):
     assert single_mode.single_mode_video() is cells[1]
     assert cells[1].geometry().left() == 0
     # pause background videos is on, but none is out of sight
-    for cell in cells:
-        cell.set_pause.assert_not_called()
+    assert _held(*cells) == [False] * 6
 
     # the strip off: the others out of sight, paused
     single_mode.choose_strip(StripMode.OFF)
     QApplication.processEvents()
     assert [c.isVisible() for c in cells] == [False, True, False, False, False, False]
-    cells[0].set_pause.assert_called_once_with(True)
+    assert _held(*cells) == [True, False, True, True, True, True]
     window.close()
 
 

@@ -12,6 +12,7 @@ from gridplayer.widgets import video_block_buffering
 from gridplayer.widgets.video_block_buffering import BufferingControl
 from gridplayer.widgets.video_block_recovery import STALL_END_MARGIN_MS
 from gridplayer.widgets.video_overlay import OverlayBlock, OverlayMode
+from tests.support.blocks import with_holds
 
 PLAYING = {
     "video_driver.length": 60_000,
@@ -33,7 +34,7 @@ def make(**state):
     """The part of a block loaded and playing, its time said once: its
     timer a stand-in, made to go off by calling _stood_still."""
 
-    block = Mock(**{**PLAYING, **state})
+    block = with_holds(Mock(**{**PLAYING, **state}))
     with patch.object(video_block_buffering, "QTimer"):
         part = BufferingControl(block)
     part.loaded()

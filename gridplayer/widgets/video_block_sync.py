@@ -85,7 +85,7 @@ def is_clock(block: "VideoBlock") -> bool:
         block.is_video_initialized
         and block.is_seekable
         and not block.sync.is_held
-        and not block.video_params.is_paused
+        and not block.is_paused
     )
 
 
@@ -357,7 +357,7 @@ class SyncControl(VideoBlockPart):
             return
 
         # paused meanwhile, or gone: its next report says when
-        if not clock.is_video_initialized or clock.video_params.is_paused:
+        if not clock.is_video_initialized or clock.is_paused:
             return
 
         self.go_to(-self.offset)
@@ -417,7 +417,7 @@ class SyncControl(VideoBlockPart):
 
         if (
             block.seek.is_on_its_way
-            or block.video_params.is_paused
+            or block.is_paused
             or block.is_paused_soon
             or self._catch_up_to_ms is not None
         ):
@@ -534,7 +534,7 @@ class SyncControl(VideoBlockPart):
         # as it is about to be: played along with others a moment ago, it is
         # to play again once let go (and is paused once that play lands)
         if not self.is_held:
-            self._is_paused_after = block.is_paused_soon
+            self._is_paused_after = block.is_pause_wanted
             block.set_own_pause(True)
 
         self.stop_catching_up()

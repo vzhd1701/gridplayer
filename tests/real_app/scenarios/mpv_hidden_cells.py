@@ -42,7 +42,7 @@ def scenario(d):
     drawn = _count_draws(first)
 
     third.set_pause(True)
-    d.wait_until(lambda: third.video_params.is_paused, "third paused")
+    d.wait_until(lambda: third.is_paused, "third paused")
     d.pump(0.5)
     third_before = _picture(third)
 
@@ -164,9 +164,7 @@ def _away_and_back(d, drawn, how, go, come_back):
     shown_at = time.monotonic()
     d.wait_until(
         lambda: all(
-            drawn(cell) > drawn_before[cell]
-            for cell in d.cells
-            if not cell.video_params.is_paused
+            drawn(cell) > drawn_before[cell] for cell in d.cells if not cell.is_paused
         ),
         "drawn again",
         timeout=5,

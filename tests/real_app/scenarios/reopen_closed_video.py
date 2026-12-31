@@ -45,7 +45,7 @@ def scenario(d):
     middle = cell_named(d, "b.mp4")
     d.act(middle, "seek.to_percent.50")
     d.run(middle, "active_block.do", "set_pause", True)
-    d.wait_until(lambda: middle.video_params.is_paused, "paused")
+    d.wait_until(lambda: middle.is_paused, "paused")
     d.pump(0.5)
     position = middle.time
     d.act(middle, "video.close")
@@ -62,7 +62,7 @@ def scenario(d):
     )
     d.wait_until(lambda: back.is_video_initialized, "loaded again")
     # as the player has it, once it has had time to say
-    d.stays("still paused", lambda: back.video_params.is_paused, 1.0)
+    d.stays("still paused", lambda: back.is_paused, 1.0)
     d.check(
         "where it was",
         abs(back.time - position) < 500,

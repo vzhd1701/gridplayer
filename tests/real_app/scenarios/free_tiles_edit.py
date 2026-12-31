@@ -402,15 +402,13 @@ def _the_keys_listed(d):
 def _a_players_own_key(d):
     """A player's own key: Space plays and pauses."""
 
-    paused = [cell.video_params.is_paused for cell in d.cells]
+    paused = [cell.is_paused for cell in d.cells]
     _key(d, Qt.Key.Key_Space)
     d.pump(0.5)
-    d.note(
-        {"paused before": paused, "after": [c.video_params.is_paused for c in d.cells]}
-    )
+    d.note({"paused before": paused, "after": [c.is_paused for c in d.cells]})
     d.check(
         "Space still the player's",
-        [c.video_params.is_paused for c in d.cells] != paused,
+        [c.is_paused for c in d.cells] != paused,
     )
     _key(d, Qt.Key.Key_Space)
     d.pump(0.3)

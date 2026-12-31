@@ -134,6 +134,9 @@ class _Block(QObject, StandInCell):
     def is_playable(self):
         return self.is_video_initialized
 
+    def take_pause_sent(self):
+        pass
+
     def reset(self, is_link_kept=False):
         pass
 

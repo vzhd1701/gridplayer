@@ -64,7 +64,7 @@ def _open(d, path, is_playing=False):
 
     if is_playing:
         d.act(block, "playback.play_pause")
-        d.wait_until(lambda: not block.video_params.is_paused, "it plays")
+        d.wait_until(lambda: not block.is_paused, "it plays")
 
     return block
 
@@ -263,13 +263,13 @@ def _end_actions(d):
     block.ending.set_action(VideoEndAction.LOOP_FILE)
     block.seek.to(3600)
     d.wait_until(lambda: block.time < 1000, "looping, it goes round", 4)
-    d.check("and keeps playing", not block.video_params.is_paused)
+    d.check("and keeps playing", not block.is_paused)
     close_video(d, block)
 
     block = _open(d, path, is_playing=True)
     block.ending.set_action(VideoEndAction.PAUSE)
     block.seek.to(3600)
-    d.wait_until(lambda: block.video_params.is_paused, "it pauses at the end", 4)
+    d.wait_until(lambda: block.is_paused, "it pauses at the end", 4)
     d.wait_until(lambda: _frame_no(block) == 0, "on the first frame", 3)
     close_video(d, block)
 

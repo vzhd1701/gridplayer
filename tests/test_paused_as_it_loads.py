@@ -29,7 +29,7 @@ class _SlowFrame(VideoFrameDummy):
     given it, playing or paused."""
 
     def load_video(self, media_input):
-        self._is_given_paused = media_input.video.is_paused
+        self._is_given_paused = media_input.is_paused
 
     def up(self):
         self.load_video_finish(self._fake_media_track)

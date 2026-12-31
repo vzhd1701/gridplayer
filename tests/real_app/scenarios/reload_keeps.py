@@ -26,7 +26,7 @@ def _shown(d):
 
 
 def _paused(d):
-    return [c.video_id for c in d.cells if c.video_params.is_paused]
+    return [c.video_id for c in d.cells if c.is_paused]
 
 
 def scenario(d):

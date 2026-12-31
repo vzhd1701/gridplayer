@@ -128,7 +128,7 @@ def scenario(d):
     d.check_soon(
         "Ctrl+Click put b in front", lambda: _order(d)[-1] == "b.mp4", lambda: _order(d)
     )
-    d.stays("b still playing", lambda: not b.video_params.is_paused, 0.2)
+    d.stays("b still playing", lambda: not b.is_paused, 0.2)
     modifiers = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
     mouse(d, "press", own, modifiers)
     mouse(d, "release", own, modifiers)

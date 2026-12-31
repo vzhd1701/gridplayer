@@ -36,11 +36,12 @@ from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.video.aspect_calc import SyncedView, calc_shared_view
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import SyncControl
 from gridplayer.widgets.video_block_view import ViewControl
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
-from tests.support.blocks import mock_block_parts
+from tests.support.blocks import mock_block_parts, with_holds
 from tests.support.managers import (
     app_of,
     named_commands,
@@ -201,7 +202,7 @@ class TestTheSettings:
 def _block(is_initialized=True, has_picture=True, is_live=False):
     """What of a VideoBlock syncing goes through, its own methods for it."""
 
-    block = mock_block_parts(Mock(spec=VideoBlock))
+    block = with_holds(mock_block_parts(Mock(spec=VideoBlock)))
     block.video_params = Video(uri=URI)
     block.is_video_initialized = is_initialized
     block.video_tracks = {0: object()} if has_picture else {}
@@ -411,26 +412,19 @@ class TestTheViewersOwnSpeed:
         block.set_rate.assert_not_called()
 
 
-def _stub(name, is_hidden=False):
-    block = Mock(spec=VideoBlock)
+def _stub(name):
+    block = with_holds(Mock(spec=VideoBlock))
     block.view = Mock(spec=ViewControl)
     block.id = name
     block.video_id = name
     block.video_params = Video(uri=URI)
-    block.isHidden.return_value = is_hidden
     return block
 
 
-def _manager(*blocks, is_single_mode=False, is_pause_background_videos=False):
+def _manager(*blocks):
     nothing_synced()
     context = SimpleNamespace()
-    app = app_of(
-        active_block={"block": None},
-        single_mode={
-            "is_on": is_single_mode,
-            "is_pause_background_videos": lambda: is_pause_background_videos,
-        },
-    )
+    app = app_of(active_block={"block": None})
     manager = VideoBlocksManager(context=context, app=app, parent=None)
 
     for block in blocks:
@@ -575,21 +569,19 @@ class TestSyncingPlayAndPause:
         assert PlaylistSettings().get("playlist/pause_sync") is True
 
     def test_those_single_mode_keeps_paused_stay_paused(self):
-        leader, hidden = _stub("a"), _stub("b", is_hidden=True)
-        manager = _manager(
-            leader, hidden, is_single_mode=True, is_pause_background_videos=True
-        )
+        leader, hidden = _stub("a"), _stub("b")
+        hidden.hold(CellHold.SINGLE_MODE)
+        manager = _manager(leader, hidden)
         PlaylistSettings().set("playlist/pause_sync", True)
 
         manager.sync_pause(leader, False)
 
         hidden.set_pause.assert_not_called()
 
-    def test_hidden_by_single_mode_alone_they_follow(self):
-        leader, hidden = _stub("a"), _stub("b", is_hidden=True)
-        manager = _manager(
-            leader, hidden, is_single_mode=True, is_pause_background_videos=False
-        )
+    def test_minimized_they_follow(self):
+        leader, hidden = _stub("a"), _stub("b")
+        hidden.hold(CellHold.AWAY)
+        manager = _manager(leader, hidden)
         PlaylistSettings().set("playlist/pause_sync", True)
 
         manager.sync_pause(leader, False)
@@ -599,10 +591,21 @@ class TestSyncingPlayAndPause:
 
 class TestAStepToAnotherFrame:
     def _paused(self, manager):
-        paused = []
-        manager.set_pause.connect(paused.append)
+        cell = _stub("a")
+        manager._ctx.video_blocks.append(cell)
         manager.sync_frame_step_pause(True)
-        return paused
+        return [call.args[0] for call in cell.set_pause.call_args_list]
+
+    def test_those_single_mode_keeps_paused_are_not_told(self):
+        """They play on once it is left."""
+
+        hidden = _stub("b")
+        hidden.hold(CellHold.SINGLE_MODE)
+        manager = _manager(hidden)
+        PlaylistSettings().set("playlist/pause_sync", True)
+
+        assert self._paused(manager) == [True]
+        hidden.set_pause.assert_not_called()
 
     def test_nothing_synced_the_others_play_on(self):
         assert self._paused(_manager()) == []

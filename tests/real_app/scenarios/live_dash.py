@@ -20,10 +20,10 @@ def scenario(d):
     d.check("with its sound", cell.video_driver.media.cur_audio_track is not None)
 
     d.act(cell, "playback.play_pause")
-    d.wait_until(lambda: cell.video_params.is_paused, "it's paused")
+    d.wait_until(lambda: cell.is_paused, "it's paused")
     d.wait(3)
     d.act(cell, "playback.play_pause")
-    d.wait_until(lambda: cell.is_playable and not cell.video_params.is_paused, "again")
+    d.wait_until(lambda: cell.is_playable and not cell.is_paused, "again")
 
     # past what was out when it was opened: it's followed, not read once
     d.wait(15)

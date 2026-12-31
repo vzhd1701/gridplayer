@@ -64,7 +64,7 @@ def _held(d, b, command, frame, what) -> bool:
 
 def _paused(d, b):
     b.set_pause(True)
-    d.wait_until(lambda: b.video_params.is_paused, f"{b.video_params.title}: paused")
+    d.wait_until(lambda: b.is_paused, f"{b.video_params.title}: paused")
 
 
 def scenario(d):

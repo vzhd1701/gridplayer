@@ -301,9 +301,7 @@ class SeekControl(VideoBlockPart):
         self._seek_made_ms = seek_ms
         self._seek_from_ms = self._reported_ms
         self._seek_hold_timer.start(
-            SEEK_HOLD_PAUSED_MS
-            if self._block.video_params.is_paused
-            else SEEK_HOLD_MAX_MS
+            SEEK_HOLD_PAUSED_MS if self._block.is_paused else SEEK_HOLD_MAX_MS
         )
 
         self._block.video_driver.set_time(seek_ms, aim)
@@ -543,7 +541,7 @@ class SeekControl(VideoBlockPart):
         player goes by the video's own frames, which can come at any rate: it
         says once it has landed (frame_stepped)."""
 
-        if not self._block.video_params.is_paused:
+        if not self._block.is_paused:
             self._block.set_pause(True)
             return None
 

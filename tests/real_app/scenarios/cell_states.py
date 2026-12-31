@@ -191,7 +191,7 @@ def _next_once_it_failed(d):
     d.act(cell, "navigation.next_file")
 
     d.wait_until(lambda: cell.is_video_initialized, "it plays", 30)
-    d.check("it is not paused", not cell.video_params.is_paused)
+    d.check("it is not paused", not cell.is_paused)
 
 
 def _tried_again_as_its_list_is_to_go_on(d):
@@ -259,7 +259,7 @@ def _a_stopped_stream(d):
         cell.stream.quality_playing == "90p",
         cell.stream.quality_playing,
     )
-    d.check("not paused", not cell.video_params.is_paused)
+    d.check("not paused", not cell.is_paused)
 
 
 def _a_stream_resized_as_it_reconnects(d):
@@ -435,7 +435,7 @@ def _a_cell_dragged_that_closes(d):
 
 
 def _stays_paused_where_it_is(d, cell):
-    d.check("it came up paused", cell.video_params.is_paused)
+    d.check("it came up paused", cell.is_paused)
     # a player already given it plays for a moment, till told
     d.pump(0.5)
     at_ms = cell.time
@@ -471,7 +471,7 @@ def _all_paused_as_one_loads(d, is_player_at_it):
     d.check("it is loading", cell.is_loading)
 
     d.act(other, "playback.play_pause.all")
-    d.wait_until(lambda: other.video_params.is_paused, "the other is paused")
+    d.wait_until(lambda: other.is_paused, "the other is paused")
     let_go.set()
 
     d.wait_until(lambda: cell.is_video_initialized, "it comes up", 30)
@@ -479,7 +479,7 @@ def _all_paused_as_one_loads(d, is_player_at_it):
     _stays_paused_where_it_is(d, cell)
 
     d.act(other, "playback.play_pause.all")
-    d.check_soon("all play", lambda: not cell.video_params.is_paused)
+    d.check_soon("all play", lambda: not cell.is_paused)
     at_ms = cell.time
     d.check_soon("it goes on", lambda: cell.time > at_ms + 300)
 
@@ -543,7 +543,7 @@ def _single_mode_as_one_loads(d):
     _stays_paused_where_it_is(d, cell)
 
     d.act(shown, "single_mode.toggle")
-    d.check_soon("back, it plays", lambda: not cell.video_params.is_paused)
+    d.check_soon("back, it plays", lambda: not cell.is_paused)
 
 
 def _next_in_subfolders_once_it_failed(d):
@@ -587,9 +587,9 @@ def _played_with_all_as_its_file_is_deleted(d, is_gone):
     (answer,) = answers
 
     d.act(other, "playback.pause.all")
-    d.check_soon("the other is paused", lambda: other.video_params.is_paused)
+    d.check_soon("the other is paused", lambda: other.is_paused)
     d.act(other, "playback.play_pause.all")
-    d.check_soon("the other plays", lambda: not other.video_params.is_paused)
+    d.check_soon("the other plays", lambda: not other.is_paused)
     d.stays("its file is left alone", lambda: not cell.has_driver, 1.5)
 
     if is_gone:
@@ -680,11 +680,11 @@ def _one_failed_the_rest_paused(d):
     d.check_soon("kept awake by the one that plays", lambda: _is_kept_awake(d))
 
     d.act(good, "playback.play_pause.all")
-    d.wait_until(lambda: good.video_params.is_paused, "Play / Pause All pauses it")
+    d.wait_until(lambda: good.is_paused, "Play / Pause All pauses it")
     d.check_soon("let sleep", lambda: not _is_kept_awake(d))
 
     d.act(good, "playback.play_pause.all")
-    d.wait_until(lambda: not good.video_params.is_paused, "and plays it again")
+    d.wait_until(lambda: not good.is_paused, "and plays it again")
     d.check_soon("kept awake again", lambda: _is_kept_awake(d))
 
 
@@ -737,7 +737,7 @@ def _several_files_in_one_cell(d):
         settings.set("playlist/add_mode", before)
 
     d.check("in one cell", len(d.cells) == 1, len(d.cells))
-    d.check("not paused", not cell.video_params.is_paused)
+    d.check("not paused", not cell.is_paused)
     d.act(cell, "navigation.next_file")
     d.wait_until(
         lambda: "b.mp4" in str(cell.video_params.uri) and cell.is_video_initialized,

@@ -155,7 +155,7 @@ class StillControl(VideoBlockPart):
         if not self._block.is_still:
             return
 
-        if self._block.video_params.is_paused:
+        if self._block.is_paused:
             self._left_ms = self.left_ms
             self._timer.stop()
             self._show()
@@ -180,7 +180,7 @@ class StillControl(VideoBlockPart):
 
         self._show()
 
-        if not self._block.video_params.is_paused:
+        if not self._block.is_paused:
             self._count()
 
     def _count(self) -> None:

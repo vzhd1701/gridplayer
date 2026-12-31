@@ -295,7 +295,17 @@ class MediaInput:
     # see ViewParams.fill_limit
     fill_limit: int = NO_FILL_LIMIT
 
+    # kept paused by the app for a while, though the viewer wants it to play:
+    # see VideoBlock.hold()
+    is_held: bool = False
+
     _initial_seek_ms: int | None = None
+
+    @property
+    def is_paused(self) -> bool:
+        """To be opened paused."""
+
+        return self.is_held or self.video.is_paused
 
     @property
     def view(self) -> ViewParams:

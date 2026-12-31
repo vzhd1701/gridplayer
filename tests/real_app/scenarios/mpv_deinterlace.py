@@ -293,7 +293,7 @@ def _paused(d, flagged):
     b = open_video(d, flagged)
     d.act(b, "picture.deinterlace.off")
     b.set_pause(True)
-    d.wait_until(lambda: b.video_params.is_paused, "it's paused")
+    d.wait_until(lambda: b.is_paused, "it's paused")
 
     d.act(b, "picture.deinterlace_mode.yadif")
     d.wait_until(lambda: _comb(d, b) < CLEAN, "paused, the picture goes clean")
@@ -305,7 +305,7 @@ def _paused(d, flagged):
     d.act(b, "picture.deinterlace_mode.yadif")
     d.act(b, "picture.deinterlace.auto")
     reload_video(d, b)
-    d.check("paused after the reload", b.video_params.is_paused)
+    d.check("paused after the reload", b.is_paused)
     d.wait_until(lambda: _comb(d, b) < CLEAN, "automatic, by name, opened paused")
 
     close_video(d, b)
@@ -333,12 +333,12 @@ def _paused_to_automatic_from(d, flagged, *first):
     _wait_for_motion(d, b)
 
     b.set_pause(True)
-    d.wait_until(lambda: b.video_params.is_paused, "it's paused")
+    d.wait_until(lambda: b.is_paused, "it's paused")
     d.wait(0.5)
 
     d.act(b, "picture.deinterlace.auto")
 
-    d.stays(f"from {first}: paused still", lambda: b.video_params.is_paused, 1.5)
+    d.stays(f"from {first}: paused still", lambda: b.is_paused, 1.5)
     d.check(f"from {first}: no reload", mpv_player(b) is loaded)
     d.wait_until(lambda: _comb(d, b) < CLEAN, f"from {first}: goes by the file")
 
@@ -350,7 +350,7 @@ def _frame_steps(d, flagged):
 
     b = open_video(d, flagged)
     b.set_pause(True)
-    d.wait_until(lambda: b.video_params.is_paused, "it's paused")
+    d.wait_until(lambda: b.is_paused, "it's paused")
     # by hand, so on the key frame before it, 8.3 s in, where seeks by hand are fast
     d.act(b, "seek.to_percent.50")
     d.wait_until(lambda: 8_000 < b.time < 11_000, "at the middle")

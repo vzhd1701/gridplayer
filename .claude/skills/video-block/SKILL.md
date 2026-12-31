@@ -23,6 +23,9 @@ an attribute and listed in `video_block_parts.py`, nowhere else.
   play or be paused, is apart: `playback_state`. A new timer belongs to a phase and
   stops as it is left. A step that makes no sense fails the tests: `test_cell_phase.py`
   has what each thing asked does in every phase.
+* Whether the video stands still is `block.is_paused`; `video_params` says only what
+  the viewer wants of it, which is saved. What the app pauses for a while it holds,
+  `block.hold(CellHold.AWAY)`, and lets go of: nothing to remember and play again.
 * What belongs to one load of the video (what its site said, the stream and files
   its player was opened with) goes in `VideoLoad` (`video_block_load.py`), read as
   `block.load.x`: made anew as a load starts and as another video is put in the

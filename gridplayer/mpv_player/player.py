@@ -753,9 +753,9 @@ class MpvPlayer(QObject):
         # the cell isn't hidden: see set_on_show
         self.is_on_show = True
 
-        self.is_paused = media_input.video.is_paused
+        self.is_paused = media_input.is_paused
         # what it was last told, which it says it is only a moment later
-        self.is_pause_asked = media_input.video.is_paused
+        self.is_pause_asked = media_input.is_paused
         self._last_time_sent: int | None = None
         # mpv says the time as it changes only while paused: see _follow_time
         self._is_time_observed = False
@@ -905,7 +905,7 @@ class MpvPlayer(QObject):
             "sub_ass_override": "yes",
             "load_scripts": False,
             **_BUILT_IN_SCRIPTS_OFF.off(self._mpv_module),
-            "pause": media_input.video.is_paused,
+            "pause": media_input.is_paused,
         }
 
         if env.IS_LINUX:

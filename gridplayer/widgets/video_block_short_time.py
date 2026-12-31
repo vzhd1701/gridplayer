@@ -78,7 +78,7 @@ class ShortTimeControl(VideoBlockPart):
         if not is_short_video(self._length_ms):
             return False
 
-        if not block.is_video_initialized or block.video_params.is_paused:
+        if not block.is_video_initialized or block.is_paused:
             return False
 
         # nothing to move with the bar put away: the next report after it

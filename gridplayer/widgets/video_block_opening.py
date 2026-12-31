@@ -165,6 +165,7 @@ class OpeningControl(VideoBlockPart):
                 list_aspect_ratio=block.list_aspect_ratio,
                 list_crop_ratio=block.list_crop_ratio,
                 fill_limit=block.view.fill_limit,
+                is_held=bool(block.holds),
             )
         )
 

@@ -437,7 +437,7 @@ def _screenshots(d):
 
         if is_playing:
             d.act(block, "playback.play_pause")
-            d.wait_until(lambda: not block.video_params.is_paused, "it plays")
+            d.wait_until(lambda: not block.is_paused, "it plays")
 
         image = take_screenshot(d, block)
 
@@ -528,14 +528,14 @@ def _live_pause(d):
 
     d.wait_until(lambda: block.is_live, "it's live")
 
-    if block.video_params.is_paused:
+    if block.is_paused:
         d.act(block, "playback.play_pause")
 
-    d.wait_until(lambda: not block.video_params.is_paused, "it plays")
+    d.wait_until(lambda: not block.is_paused, "it plays")
     d.wait(0.5)
 
     d.act(block, "playback.play_pause")
-    d.wait_until(lambda: block.video_params.is_paused, "it pauses")
+    d.wait_until(lambda: block.is_paused, "it pauses")
 
     d.stays("the last frame stays up", lambda: _has_frame(block), 0.3)
     picture = grab_cell(block)
@@ -559,7 +559,7 @@ def _live_pause(d):
     # nothing once the stream is let go of, and its picture is taken first
     d.act(block, "video.reload")
     d.wait_until(
-        lambda: block.is_video_initialized and block.video_params.is_paused,
+        lambda: block.is_video_initialized and block.is_paused,
         "reloaded, paused",
     )
     d.check_soon("and a picture is up", lambda: _lit_points(grab_cell(block)) > 0)
@@ -568,12 +568,12 @@ def _live_pause(d):
     # then, and the one up stays
     d.act(block, "playback.play_pause")
     d.act(block, "playback.play_pause")
-    d.wait_until(lambda: block.video_params.is_paused, "paused again at once")
+    d.wait_until(lambda: block.is_paused, "paused again at once")
     d.stays("the picture stays up", lambda: _lit_points(grab_cell(block)) > 0, 1.5)
     picture = grab_cell(block)
 
     d.act(block, "playback.play_pause")
-    d.wait_until(lambda: not block.video_params.is_paused, "it plays again")
+    d.wait_until(lambda: not block.is_paused, "it plays again")
     d.wait_until(lambda: grab_cell(block) != picture, "and moves on", 5)
 
     close_video(d, block)

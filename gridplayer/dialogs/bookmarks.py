@@ -398,7 +398,7 @@ class BookmarksDialog(QDialog):
             block.is_video_initialized
             and not block.is_live
             and not block.is_stopped
-            and not block.video_params.is_paused
+            and not block.is_paused
             and self._length > 0
         )
 
@@ -490,7 +490,7 @@ class BookmarksDialog(QDialog):
                 BAR_TINT,
             )
         )
-        self._show_paused(self._block.video_params.is_paused)
+        self._show_paused(self._block.is_paused)
 
         self._model.set_look(palette, self._list.font())
 

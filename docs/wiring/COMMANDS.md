@@ -33,8 +33,7 @@ asks   window_state.is_fullscreen           actions: check_if 1
 asks   window_state.is_pause_minimized      actions: check_if 1
 calls  activate_window                      add_videos, drag_n_drop, media_session, tray
 calls  cmd_quit                             tray
-calls  forget_minimize_pause                media_session
-calls  is_window_away                       media_session, tray
+calls  is_window_away                       tray
 calls  toggle_window                        tray
 calls  window_state                         playlist
 ```
@@ -586,8 +585,7 @@ asks   single_mode.is_on                           actions: enable_if 1, show_if
 asks   single_mode.is_pause_background_videos      actions: check_if 1
 asks   single_mode.is_strip                        actions: check_if 3, enable_if 5
 asks   single_mode.is_strip_side                   actions: check_if 5
-calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, tiles, video_blocks
-calls  is_pause_background_videos                  video_blocks
+calls  is_on                                       active_block, drag_n_drop, free_tiles, grid, grid_edit, grid_lines, layout_edit, tile_edit, tiles
 calls  strip_videos                                grid
 calls  video_shown_alone                           active_block, media_session, playlist
 ```

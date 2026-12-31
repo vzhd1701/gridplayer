@@ -2035,11 +2035,11 @@ class VlcPlayerBase(ABC):
 
         self._set_time_initial(self._input.initial_time)
 
-        self._set_pause_initial(self._input.video.is_paused)
+        self._set_pause_initial(self._input.is_paused)
 
         # If paused seek again to ensure actual position
         # in case time drifted while _set_pause_initial
-        if self._input.video.is_paused:
+        if self._input.is_paused:
             self._set_time_initial(self._input.initial_time)
 
     def _adjust_view_initial(self) -> None:

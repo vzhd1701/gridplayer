@@ -826,7 +826,7 @@ STATE = {
     "uri": lambda b: str(b.video_params.uri),
     "title": lambda b: b.title,
     "playable": lambda b: b.is_playable,
-    "paused": lambda b: b.video_params.is_paused,
+    "paused": lambda b: b.is_paused,
     "time": lambda b: b.time,
     "length": lambda b: b.video_driver.length,
     "error": lambda b: b.is_error,

@@ -228,9 +228,7 @@ class RecoveryControl(VideoBlockPart):
             return
 
         # held by the viewer, or where it stops anyway: from when it goes on
-        if block.video_params.is_paused or block.time >= (
-            block.loop.end - STALL_END_MARGIN_MS
-        ):
+        if block.is_paused or block.time >= (block.loop.end - STALL_END_MARGIN_MS):
             self._moved_at = time.monotonic()
             return
 

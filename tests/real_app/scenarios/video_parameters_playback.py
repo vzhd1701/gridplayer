@@ -205,14 +205,14 @@ def _jumps(d, window, feature):
     pick_video(d, window, feature)
     d.pump(0.5)
     d.shot("playback-jumps", window)
-    was_paused = feature.video_params.is_paused
+    was_paused = feature.is_paused
     page.play_pause_button.click()
-    d.wait_until(lambda: feature.video_params.is_paused != was_paused, "Play/Pause")
+    d.wait_until(lambda: feature.is_paused != was_paused, "Play/Pause")
     window.show_card("jump")
     d.pump(0.5)
     d.shot("playback-paused", window)
     page.play_pause_button.click()
-    d.wait_until(lambda: feature.video_params.is_paused == was_paused, "and back")
+    d.wait_until(lambda: feature.is_paused == was_paused, "and back")
     type_in(d, page.go_to_box, "50%")
     half_ms = feature.video_driver.length // 2
     d.wait_until(lambda: abs(feature.time - half_ms) < 2_000, "gone to the middle")

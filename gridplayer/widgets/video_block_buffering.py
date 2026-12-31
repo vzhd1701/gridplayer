@@ -114,7 +114,7 @@ class BufferingControl(VideoBlockPart):
             and block.is_video_initialized
             and not block.is_error
             and not block.is_stopped
-            and not block.video_params.is_paused
+            and not block.is_paused
             and not block.sync.is_held
             and not block.is_still
             and not block.is_picture

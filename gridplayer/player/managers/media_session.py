@@ -115,11 +115,6 @@ class MediaSessionManager(ManagerBase):
 
         self._ctx.actions_manager.trigger(action_id)
 
-        # played or paused while away, minimized or in the tray, the videos
-        # stay as left on return
-        if self._app.window_state.is_window_away():
-            self._app.window_state.forget_minimize_pause()
-
         self.refresh()
 
     def raise_window(self) -> None:

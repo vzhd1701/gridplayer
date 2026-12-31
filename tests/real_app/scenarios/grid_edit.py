@@ -239,7 +239,7 @@ def _two_swapped(d, b, c):
 
     d.stays(
         "no click: still playing",
-        lambda: not any(cell.video_params.is_paused for cell in d.cells),
+        lambda: not any(cell.is_paused for cell in d.cells),
         0.3,
     )
 

@@ -7,6 +7,7 @@ from gridplayer.params.static import NO_FILL_LIMIT, StripMode, StripSide
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.layout.strip import StripVideos
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block import VideoBlock
 
 
@@ -54,8 +55,6 @@ class SingleModeManager(ManagerBase):
         # the strip staying as it is
         self._main: VideoBlock | None = None
         self._strip: list[VideoBlock] = []
-
-        self._pre_sm_states: dict[str, bool] = {}
 
         # the video given Single Mode's fill limit, the one shown big
         self._cropped: VideoBlock | None = None
@@ -105,11 +104,6 @@ class SingleModeManager(ManagerBase):
 
         self._main = new_cells[self._main]
         self._strip = [new_cells[vb] for vb in self._strip if vb in new_cells]
-        self._pre_sm_states = {
-            new.id: self._pre_sm_states[old.id]
-            for old, new in new_cells.items()
-            if old.id in self._pre_sm_states
-        }
         # let go with its cell
         self._cropped = None
 
@@ -191,7 +185,7 @@ class SingleModeManager(ManagerBase):
         PlaylistSettings().set("playlist/single_mode_strip", mode)
 
     def apply_strip(self) -> None:
-        """The others shown in the strip, playing, or out of sight."""
+        """The others shown in the strip, held no more, or out of sight."""
 
         if not self._is_on:
             return
@@ -199,9 +193,9 @@ class SingleModeManager(ManagerBase):
         is_strip = self.is_strip()
         for vb in self._others():
             if is_strip:
-                self._restore_playing(vb)
+                vb.let_go(CellHold.SINGLE_MODE)
             else:
-                self._pause_playing(vb)
+                self._hold(vb)
                 vb.hide()
 
         # the grid shows those in the strip as it lays them out
@@ -251,10 +245,11 @@ class SingleModeManager(ManagerBase):
         if not self._is_on:
             return
 
-        if self.is_pause_background_videos():
-            self._pause_hidden_videos()
-        else:
-            self._restore_hidden_videos()
+        for vb in self._hidden():
+            if self.is_pause_background_videos():
+                self._hold(vb)
+            else:
+                vb.let_go(CellHold.SINGLE_MODE)
 
     def toggle_pause_background_videos(self) -> None:
         PlaylistSettings().set(
@@ -267,14 +262,6 @@ class SingleModeManager(ManagerBase):
     def _hidden(self) -> list[VideoBlock]:
         # those out of sight: none, with the strip
         return [] if self.is_strip() else self._others()
-
-    def _pause_hidden_videos(self) -> None:
-        for vb in self._hidden():
-            self._pause_playing(vb)
-
-    def _restore_hidden_videos(self) -> None:
-        for vb in self._hidden():
-            self._restore_playing(vb)
 
     def toggle_single_video(self) -> None:
         if self._is_on:
@@ -301,7 +288,7 @@ class SingleModeManager(ManagerBase):
         self._is_on = True
 
         for vb in self._hidden():
-            self._pause_playing(vb)
+            self._hold(vb)
             vb.hide()
 
         self.mode_changed.emit()
@@ -311,7 +298,7 @@ class SingleModeManager(ManagerBase):
         self._is_on = False
 
         for vb in self._others():
-            self._restore_playing(vb)
+            vb.let_go(CellHold.SINGLE_MODE)
 
         # The grid shows the hidden videos as it lays them out again, all at
         # once. Shown here one by one, each would lay the grid out on the spot.
@@ -333,10 +320,12 @@ class SingleModeManager(ManagerBase):
         current_sv = self._main
         self._set_main(next_sv)
 
-        self._pause_playing(current_sv)
+        self._hold(current_sv)
         current_sv.hide()
 
-        self._restore_playing(next_sv)
+        # asked for by the viewer: played with the window minimized too, by
+        # the media keys
+        next_sv.let_go(CellHold.SINGLE_MODE, CellHold.AWAY)
         next_sv.show()
 
     def _show_big(self, vb: VideoBlock | None) -> None:
@@ -371,16 +360,8 @@ class SingleModeManager(ManagerBase):
             return blocks[idx - 1]
         return blocks[(idx + 1) % len(blocks)]
 
-    def _pause_playing(self, vb: VideoBlock) -> None:
-        if not self.is_pause_background_videos():
-            return
-        # held out of the time it follows to play once let go: as playing
-        if not vb.is_meant_to_play:
-            return
-        self._pre_sm_states[vb.id] = False
-        vb.set_pause(True)
+    def _hold(self, vb: VideoBlock) -> None:
+        """Out of sight, kept paused where background videos are."""
 
-    def _restore_playing(self, vb: VideoBlock) -> None:
-        pre_sm_state = self._pre_sm_states.pop(vb.id, None)
-        if pre_sm_state is not None:
-            vb.set_pause(pre_sm_state)
+        if self.is_pause_background_videos():
+            vb.hold(CellHold.SINGLE_MODE)

@@ -346,6 +346,7 @@ class StreamControl(VideoBlockPart):
         """The stream of the link already resolved, in a player started
         afresh."""
 
+        self._block.take_pause_sent()
         self._block.reset(is_link_kept=True)
         self.load_quality(quality)
 
@@ -435,6 +436,7 @@ class StreamControl(VideoBlockPart):
                 list_aspect_ratio=self._block.list_aspect_ratio,
                 list_crop_ratio=self._block.list_crop_ratio,
                 fill_limit=self._block.view.fill_limit,
+                is_held=bool(self._block.holds),
             )
         )
 

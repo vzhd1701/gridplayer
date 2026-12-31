@@ -55,7 +55,7 @@ def scenario(d):
     video_drags = keep_videos_from_dragging()
 
     open_videos(d, *d.media.clips, size=(WIDTH, HEIGHT))
-    d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
+    d.wait_until(lambda: not any(c.is_paused for c in d.cells), "playing")
     d.pump(0.5)
 
     d.part(_cells_made_tiles)
@@ -150,7 +150,7 @@ def _dragged_past_the_others(d, video_drags):
         rects["b.mp4"],
     )
     d.check("no tile over another", not overlapping(rects), overlapping(rects))
-    d.check("the drag no click of b", not b.video_params.is_paused)
+    d.check("the drag no click of b", not b.is_paused)
     d.check("nor a drag of the video", not video_drags, len(video_drags))
     d.shot("2_moved")
 
@@ -162,7 +162,7 @@ def _click_still_pauses(d):
     mouse(d, "move", tile_point(d, 140, 270))
     mouse(d, "press", tile_point(d, 140, 270))
     mouse(d, "release", tile_point(d, 140, 270))
-    d.wait_until(lambda: c.video_params.is_paused, "a click pauses c", timeout=3)
+    d.wait_until(lambda: c.is_paused, "a click pauses c", timeout=3)
     d.run(c, "active_block.do", "set_pause", False)
 
 

@@ -347,14 +347,14 @@ def _no_picture(d):
     d.check("nothing to render", mpv_of(b).vid in (False, None, "no"), mpv_of(b).vid)
 
     d.act(b, "playback.play_pause")
-    d.wait_until(lambda: b.video_params.is_paused, "paused")
+    d.wait_until(lambda: b.is_paused, "paused")
 
     b.seek.to(4000)
     d.wait_until(lambda: abs(b.time - 4000) < 500, "seeks")
 
     # saved with its sound off, it has nothing else to play
     d.act(b, "playback.play_pause")
-    d.wait_until(lambda: not b.video_params.is_paused, "playing")
+    d.wait_until(lambda: not b.is_paused, "playing")
     b.video_params.audio_selection = AudioDisabled()
 
     reload_video(d, b, "loaded with its sound off")
@@ -392,7 +392,7 @@ def _picture_off_and_on(d):
     b.set_video_track(-1)
     d.wait_until(lambda: mpv_of(b).vid is False, "mpv draws nothing")
     d.act(b, "playback.play_pause")
-    d.wait_until(lambda: b.video_params.is_paused, "paused")
+    d.wait_until(lambda: b.is_paused, "paused")
     # long enough for mpv to let go of the picture: back at once, it never had
     d.pump(0.5)
     b.set_video_track(1)
@@ -405,7 +405,7 @@ def _picture_off_and_on(d):
 
     # the player in the tray does this
     d.act(b, "playback.play_pause")
-    d.wait_until(lambda: not b.video_params.is_paused, "playing")
+    d.wait_until(lambda: not b.is_paused, "playing")
     b.set_video_decoding_stopped(True)
     d.wait_until(lambda: mpv_of(b).vid is False, "nothing decoded in the tray")
     d.check("still its own track", b.video_params.video_track_id == 1)

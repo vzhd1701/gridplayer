@@ -102,7 +102,7 @@ def scenario(d):
     cell, error = _failed(d, garbage, "a file that's no video")
     d.check("it says the player", error.where == "Player", error.where)
     d.check("it says what it said", bool(error.about), error.about)
-    d.check("it's not left paused", not cell.video_params.is_paused)
+    d.check("it's not left paused", not cell.is_paused)
     d.shot("no_video")
 
     _, error = _failed(d, f"{base}/garbage.mp4", "a link that's no video")
@@ -117,7 +117,7 @@ def scenario(d):
         error.title == "Video stopped before initialization",
         error.title,
     )
-    d.check("it's not left paused", not cell.video_params.is_paused)
+    d.check("it's not left paused", not cell.is_paused)
 
     _, error = _failed(
         d, f"{base}/no_answer.mp4", "a link that never answers the player"

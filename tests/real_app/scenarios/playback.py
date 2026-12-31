@@ -9,10 +9,10 @@ def scenario(d):
     b = d.wait_for_cell("b.mp4")
 
     d.act(a, "playback.play_pause")
-    d.wait_until(lambda: a.video_params.is_paused, "a is paused")
-    d.check("b plays on", not b.video_params.is_paused)
+    d.wait_until(lambda: a.is_paused, "a is paused")
+    d.check("b plays on", not b.is_paused)
     d.act(a, "playback.play_pause")
-    d.wait_until(lambda: not a.video_params.is_paused, "a plays again")
+    d.wait_until(lambda: not a.is_paused, "a plays again")
 
     d.act(a, "seek.to_percent.50")
     d.wait_until(lambda: 9_500 <= a.time <= 12_500, "a is halfway")

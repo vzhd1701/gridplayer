@@ -80,7 +80,7 @@ def scenario(d):
     # paused on "the same moment": 0:10 and 0:07
     lead.play_pause()
     d.wait_until(
-        lambda: lead.video_params.is_paused and follow.video_params.is_paused,
+        lambda: lead.is_paused and follow.is_paused,
         "both paused",
     )
     lead.seek.to(10_000)
@@ -148,7 +148,7 @@ def _waits_before_its_start(d, lead, follow):
     paused."""
 
     lead.play_pause()
-    d.wait_until(lambda: not lead.video_params.is_paused, "playing")
+    d.wait_until(lambda: not lead.is_paused, "playing")
     lead.manual_seek("seek.to", 1000)
     d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
     d.check_soon(
@@ -172,7 +172,7 @@ def _held_past_its_end(d, lead, follow):
         "still on its last frame",
         follow.is_video_initialized
         and follow.sync.is_held
-        and follow.video_params.is_paused
+        and follow.is_paused
         and 19_000 < follow.time < 20_000,
         d.state(follow),
     )
@@ -180,7 +180,7 @@ def _held_past_its_end(d, lead, follow):
     # back in: playing again
     lead.manual_seek("seek.to", 12_000)
     d.wait_until(
-        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        lambda: not follow.sync.is_held and not follow.is_paused,
         "back in, playing",
     )
     _in_step(d, lead, follow, "in step back in")
@@ -199,12 +199,12 @@ def _held_at_its_end_not_looped(d, lead, follow):
     d.pump(0.8)
     d.check(
         "on its last frame, not looped",
-        follow.video_params.is_paused and follow.time > 19_000,
+        follow.is_paused and follow.time > 19_000,
         d.state(follow),
     )
     lead.manual_seek("seek.to", 12_000)
     d.wait_until(
-        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        lambda: not follow.sync.is_held and not follow.is_paused,
         "back in after its end, playing",
     )
 
@@ -216,7 +216,7 @@ def _frame_step(d, lead, follow):
     d.pump(0.5)
     d.act(lead, "seek.next_frame")
     d.wait_until(
-        lambda: lead.video_params.is_paused and follow.video_params.is_paused,
+        lambda: lead.is_paused and follow.is_paused,
         "both paused by the step",
     )
     d.pump(1.0)
@@ -231,7 +231,7 @@ def _play_lines_it_up_again(d, lead, follow):
     d.pump(1.0)
     lead.play_pause()
     d.wait_until(
-        lambda: not lead.video_params.is_paused and not follow.video_params.is_paused,
+        lambda: not lead.is_paused and not follow.is_paused,
         "both playing",
     )
     _in_step(d, lead, follow, "Play lined it up")
@@ -245,16 +245,16 @@ def _reloaded_at_its_end(d, lead, follow):
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded at its end", timeout=15)
-    d.wait_until(lambda: follow.video_params.is_paused, "paused there again")
+    d.wait_until(lambda: follow.is_paused, "paused there again")
     d.stays(
         "still held at its end, paused",
-        lambda: follow.sync.hold == SyncHold.ENDED and follow.video_params.is_paused,
+        lambda: follow.sync.hold == SyncHold.ENDED and follow.is_paused,
         0.5,
         lambda: d.state(follow),
     )
     lead.manual_seek("seek.to", 12_000)
     d.wait_until(
-        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        lambda: not follow.sync.is_held and not follow.is_paused,
         "back in after the reload, playing",
     )
 
@@ -271,7 +271,7 @@ def _reloaded_with_the_others_back_at_once(d, lead, follow):
         lead.manual_seek("seek.to", 12_000)
         d.check_soon(
             f"back in at once, playing, {turn}",
-            lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+            lambda: not follow.sync.is_held and not follow.is_paused,
             lambda: d.state(follow),
         )
 
@@ -283,19 +283,19 @@ def _reloaded_while_waiting(d, lead, follow):
     lead.manual_seek("seek.to", 0)
     d.wait_until(lambda: follow.sync.hold == SyncHold.WAITING, "waiting")
     lead.play_pause()
-    d.wait_until(lambda: lead.video_params.is_paused, "the others paused")
+    d.wait_until(lambda: lead.is_paused, "the others paused")
     d.act(follow, "video.reload")
     d.wait_until(lambda: follow.is_video_initialized, "reloaded", timeout=15)
-    d.wait_until(lambda: follow.video_params.is_paused, "paused again, reloaded")
+    d.wait_until(lambda: follow.is_paused, "paused again, reloaded")
     d.stays(
         "still waiting, paused",
-        lambda: follow.sync.hold == SyncHold.WAITING and follow.video_params.is_paused,
+        lambda: follow.sync.hold == SyncHold.WAITING and follow.is_paused,
         0.5,
         lambda: d.state(follow),
     )
     lead.play_pause()
     d.wait_until(
-        lambda: not follow.sync.is_held and not follow.video_params.is_paused,
+        lambda: not follow.sync.is_held and not follow.is_paused,
         "started after the reload",
         timeout=8,
     )
@@ -310,12 +310,12 @@ def _seeks_not_by_the_time(d, lead, follow):
     d.wait_until(lambda: follow.sync.hold == SyncHold.ENDED, "held at its end")
     d.act(lead, "sync.seek.off")
     d.check("let go", not follow.sync.is_held)
-    d.wait_until(lambda: not follow.video_params.is_paused, "playing on its own")
+    d.wait_until(lambda: not follow.is_paused, "playing on its own")
     d.check("its offset off the bar", follow.overlay.offset_tag.text == "")
     d.act(lead, "sync.seek.timecode")
     lead.manual_seek("seek.to", 12_000)
     d.wait_until(
-        lambda: not follow.video_params.is_paused and abs(_gap(lead, follow)) < 300,
+        lambda: not follow.is_paused and abs(_gap(lead, follow)) < 300,
         "lined up again",
     )
 

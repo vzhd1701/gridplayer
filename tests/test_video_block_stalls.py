@@ -16,6 +16,7 @@ from gridplayer.widgets.video_block_recovery import (
     STALLED_AFTER_FAILURE_S,
     RecoveryControl,
 )
+from tests.support.blocks import with_holds
 
 LENGTH_MS = 600_000
 
@@ -43,7 +44,7 @@ def clock(mocker):
 
 @pytest.fixture
 def block(mocker):
-    block = mocker.Mock()
+    block = with_holds(mocker.Mock())
     block.log = logging.getLogger("test")
     block.video_params = Video(uri="http://example.com/a.mp4")
     # as the block tells it, of the video it is on (a Mock is a class of its own)

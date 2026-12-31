@@ -26,6 +26,7 @@ from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.there import there
 from gridplayer.utils.video.aspect_calc import SyncedView
 from gridplayer.utils.video.step_sizes import seek_step_label, seek_step_ms
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block import VideoBlock
 
 # what [ALL] does to the views, which leaves the one synced to out of date
@@ -309,14 +310,6 @@ class VideoBlocksManager(ManagerBase):
 
     def cmd_all_pause(self) -> None:
         self.set_pause.emit(True)
-
-    def pause_for_a_while(self) -> None:
-        """All paused, those that played to play again after. Said of the next
-        video on its way only where this one played: nothing would play it
-        again otherwise."""
-
-        for vb in self._ctx.video_blocks:
-            vb.set_pause(True, is_viewers=vb.is_meant_to_play)
 
     def set_video_decoding_stopped(self, is_stopped: bool) -> None:
         """The pictures off while the player is in the tray, and back on."""
@@ -696,13 +689,8 @@ class VideoBlocksManager(ManagerBase):
         if not self.is_pause_sync():
             return
 
-        is_kept_paused = (
-            self._app.single_mode.is_on
-            and self._app.single_mode.is_pause_background_videos()
-        )
-
         for vb in self._ctx.video_blocks:
-            if vb is leader or (is_kept_paused and vb.isHidden()):
+            if vb is leader or CellHold.SINGLE_MODE in vb.holds:
                 continue
 
             vb.set_pause(is_paused)
@@ -725,7 +713,7 @@ class VideoBlocksManager(ManagerBase):
             self.seek_sync_mode() != SeekSyncMode.TIMECODE
             or not clock.is_seekable
             or clock.sync.is_held
-            or clock.video_params.is_paused
+            or clock.is_paused
             or clock.seek.is_on_its_way
         ):
             return
@@ -743,10 +731,13 @@ class VideoBlocksManager(ManagerBase):
 
     def sync_frame_step_pause(self, is_paused: bool) -> None:
         """All paused for a step to another frame, where the others follow:
-        their play and pause synced, or the seek that comes with the step."""
+        their play and pause synced, or the seek that comes with the step. Not
+        those Single Mode keeps paused out of sight, as in sync_pause."""
 
         if self.is_pause_sync() or self.seek_sync_mode() != SeekSyncMode.DISABLED:
-            self.set_pause.emit(is_paused)
+            for vb in self._ctx.video_blocks:
+                if CellHold.SINGLE_MODE not in vb.holds:
+                    vb.set_pause(is_paused)
 
     def sync_frame_step(self, leader: VideoBlock) -> None:
         """The others to where the leader's step by its own frames landed, where
@@ -911,8 +902,8 @@ class VideoBlocksManager(ManagerBase):
             # as big as they were: a stream picks its size by its cell's, and
             # one out of sight in Single Mode is not laid out till it's left
             added = [
-                self._add_video_block(video, place)
-                for video, place in zip(videos, places, strict=True)
+                self._add_video_block(video, place, vb.holds)
+                for video, place, vb in zip(videos, places, video_blocks, strict=True)
             ]
 
         self.playing_count_change()
@@ -1033,7 +1024,12 @@ class VideoBlocksManager(ManagerBase):
         playing_videos_count = len(self._ctx.video_blocks.unpaused)
         self.playings_videos_count_changed.emit(playing_videos_count)
 
-    def _add_video_block(self, video: Video, place: QRect | None = None) -> VideoBlock:
+    def _add_video_block(
+        self,
+        video: Video,
+        place: QRect | None = None,
+        holds: Iterable[CellHold] = (),
+    ) -> VideoBlock:
         vb = VideoBlock(
             video_driver=self._app.video_driver.video_driver(),
             context=self._ctx,
@@ -1046,6 +1042,8 @@ class VideoBlocksManager(ManagerBase):
 
         connect_block(self, vb)
 
+        # opened paused where it is held
+        vb.hold(*holds)
         vb.set_video(video)
 
         self._ctx.video_blocks.append(vb)

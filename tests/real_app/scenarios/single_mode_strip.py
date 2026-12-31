@@ -44,7 +44,7 @@ def _on_grid(d, x, y=HEIGHT // 2) -> QPoint:
 
 def scenario(d):
     open_videos(d, *d.media.clips, size=(WIDTH, HEIGHT))
-    d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
+    d.wait_until(lambda: not any(c.is_paused for c in d.cells), "playing")
     in_grid = _boxes(d)
 
     d.act(d.cells[0], "single_mode.toggle")
@@ -65,7 +65,7 @@ def scenario(d):
     )
     d.check_soon(
         "the strip keeps playing",
-        lambda: not any(c.video_params.is_paused for c in d.cells),
+        lambda: not any(c.is_paused for c in d.cells),
     )
     d.shot("1_strip")
 

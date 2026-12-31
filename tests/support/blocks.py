@@ -54,12 +54,35 @@ def stand_in_dialogs(**answers):
     return dialogs
 
 
+def with_holds(block):
+    """A `Mock` of a VideoBlock held and let go of as the block is, and standing
+    still where it is held or its video says so."""
+
+    block._holds = set()
+    block.hold = lambda *holds: block._holds.update(holds)
+    block.let_go = lambda *holds: block._holds.difference_update(holds)
+
+    # a Mock is a class of its own
+    type(block).holds = property(lambda cell: frozenset(cell._holds))
+    type(block).is_paused = property(
+        lambda cell: bool(cell._holds) or cell.video_params.is_paused
+    )
+    return block
+
+
 class StandInCell:
     """What a stand-in for a VideoBlock says of the video and the player set on
     it, as the block does."""
 
     video_params = None
     video_driver = None
+
+    # not kept paused by the app
+    holds = frozenset()
+
+    @property
+    def is_paused(self):
+        return self.video_params.is_paused
 
     @cached_property
     def load(self):
@@ -106,6 +129,7 @@ def block_context(**given):
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     context.is_drag_ui = False
+    context.is_video_decoding_stopped = False
     context.is_overlay_suppressed = False
     context.synced_view = None
     context.lists = MediaListsRegistry()

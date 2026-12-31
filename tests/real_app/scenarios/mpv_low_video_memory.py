@@ -53,7 +53,7 @@ def scenario(d):
 
     d.check(
         "all still playing",
-        all(not cell.video_params.is_paused for cell in d.cells),
+        all(not cell.is_paused for cell in d.cells),
     )
 
 

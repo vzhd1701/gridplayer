@@ -46,6 +46,7 @@ from gridplayer.utils.media_lists.list_navigator import ListNavigator, ListPlace
 from gridplayer.utils.media_lists.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import ResolvedList
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
@@ -116,6 +117,9 @@ class NavigationControl(VideoBlockPart):
         # what the viewer asked for last while the next video was on its way,
         # its folders looked through or the file before it being deleted
         self._asked_meanwhile: VideoInitialState | None = None
+        # the next video was asked for by the viewer with the window minimized,
+        # by a media key: it plays, unseen
+        self._is_asked_while_away = False
 
         # shared with other cells, the list may change in any of them
         block.ctx.lists.changed.connect(self._list_changed)
@@ -246,9 +250,13 @@ class NavigationControl(VideoBlockPart):
 
         if not (is_end and self._folder_navigator.is_waiting):
             self.forget_asked()
+            self._is_asked_while_away = (
+                not is_end and CellHold.AWAY in self._block.holds
+            )
 
     def forget_asked(self) -> None:
         self._asked_meanwhile = None
+        self._is_asked_while_away = False
 
     def _is_going_on_from_deleted(self) -> bool:
         """Whether the cell is still on the file deleted, going on from
@@ -884,6 +892,15 @@ class NavigationControl(VideoBlockPart):
         asked: to play, or be paused or stopped, as asked while it was on
         its way."""
 
+        is_asked_while_away = self._is_asked_while_away
+
+        self._put_in(new_video, asked)
+
+        # once it is in, not for the one before it to be heard
+        if is_asked_while_away:
+            self._block.let_go(CellHold.AWAY)
+
+    def _put_in(self, new_video: Path | str, asked: VideoInitialState | None) -> None:
         # the file deleted all there was: none other found
         if (
             self._is_going_on_from_deleted()

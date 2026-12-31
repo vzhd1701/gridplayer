@@ -44,7 +44,7 @@ def scenario(d):
     d.shot("synced-jump", window)
 
     page.play_pause_button.click()
-    d.wait_until(lambda: all(c.video_params.is_paused for c in cells), "all paused")
+    d.wait_until(lambda: all(c.is_paused for c in cells), "all paused")
 
     type_in(d, page.go_to_box, "0:05")
     d.wait_until(lambda: all(abs(c.time - 5_000) < 600 for c in cells), "all at 0:05")

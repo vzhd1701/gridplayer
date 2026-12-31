@@ -18,7 +18,7 @@ from gridplayer.utils.system.taskbar import (
     is_taskbar_hiding_available,
     set_hidden_from_taskbar,
 )
-from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_overlay import OverlayBlock
 
 
@@ -41,14 +41,11 @@ class _QuitWatcher(QObject):
 class WindowStateManager(ManagerBase):
     name = "window_state"
 
-    pause_on_minimize = pyqtSignal()
     closing = pyqtSignal()
     # minimized or in the tray, with nothing on screen to watch
     away_changed = pyqtSignal(bool)
 
     connections = (
-        ("video_blocks.videos_reloaded", "take_new_cells"),
-        ("pause_on_minimize", "video_blocks.pause_for_a_while"),
         ("away_changed", "screensaver.set_away"),
         ("away_changed", "video_blocks.update_on_show"),
         # every manager's stop, the playlist closed and the window gone
@@ -61,8 +58,6 @@ class WindowStateManager(ManagerBase):
         super().__init__(**kwargs)
 
         self._is_maximized_pre_fullscreen = False
-
-        self.pre_minimize_unpaused: list[VideoBlock] = []
 
         self._is_away = False
 
@@ -210,12 +205,6 @@ class WindowStateManager(ManagerBase):
     def is_pause_minimized(self) -> bool:
         return PlaylistSettings().get("playlist/pause_minimized")
 
-    def forget_minimize_pause(self) -> None:
-        """Played or paused while minimized, by the media keys: the videos
-        are left as they are on return, rather than played again."""
-
-        self.pre_minimize_unpaused = []
-
     def toggle_pause_minimized(self) -> None:
         PlaylistSettings().set(
             "playlist/pause_minimized", not self.is_pause_minimized()
@@ -334,25 +323,14 @@ class WindowStateManager(ManagerBase):
         self._is_away = is_away
 
         if not is_away:
-            # those it paused, whatever the setting says by now
-            for v in self.pre_minimize_unpaused:
-                # unless closed meanwhile, by a media key
-                if v in self._ctx.video_blocks:
-                    v.set_pause(False)
-            self.pre_minimize_unpaused = []
+            # whatever the setting says by now
+            for vb in self._ctx.video_blocks:
+                vb.let_go(CellHold.AWAY)
         elif self.is_pause_minimized():
-            self.pre_minimize_unpaused = self._ctx.video_blocks.unpaused
-            self.pause_on_minimize.emit()
+            for vb in self._ctx.video_blocks:
+                vb.hold(CellHold.AWAY)
 
         self.away_changed.emit(is_away)
-
-    def take_new_cells(self, new_cells: Mapping[VideoBlock, VideoBlock]) -> None:
-        """The videos to play again once the window is back, in the cells
-        they were opened again in, given by the old ones."""
-
-        self.pre_minimize_unpaused = [
-            new_cells[v] for v in self.pre_minimize_unpaused if v in new_cells
-        ]
 
     def _on_application_state(self, state: Qt.ApplicationState) -> None:
         if state == Qt.ApplicationState.ApplicationActive and self._is_in_tray:

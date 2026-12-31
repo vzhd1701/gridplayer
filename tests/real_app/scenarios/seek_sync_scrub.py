@@ -118,7 +118,7 @@ def _both_play_on(d, dragged, other, aim, what):
         time_before, picture_before = before[block]
         d.check(
             f"{what}: {name} plays",
-            not block.video_params.is_paused and not block.is_error,
+            not block.is_paused and not block.is_error,
             d.state(block),
         )
         d.check(

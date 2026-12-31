@@ -58,7 +58,7 @@ def _mark(d):
 def scenario(d):
     shapes = d.media.shapes
     open_videos(d, shapes / "phone.mp4", shapes / "square.mp4", size=(WIDTH, HEIGHT))
-    d.wait_until(lambda: not any(c.video_params.is_paused for c in d.cells), "playing")
+    d.wait_until(lambda: not any(c.is_paused for c in d.cells), "playing")
 
     d.stays(
         "side by side, even", lambda: _widths(d) == [350, 350], 0.5, lambda: _widths(d)
@@ -143,7 +143,7 @@ def _dragged_and_snapped(d):
     d.check("kept in the grid state", len(weights) == 2, weights)
     d.check(
         "no click: still playing",
-        not any(c.video_params.is_paused for c in d.cells),
+        not any(c.is_paused for c in d.cells),
     )
     d.check(
         "no video moved",
@@ -188,7 +188,7 @@ def _double_click_evens_out(d):
     d.check("not single mode", not d.managers.single_mode.is_on)
     d.check(
         "no click: still playing",
-        not any(c.video_params.is_paused for c in d.cells),
+        not any(c.is_paused for c in d.cells),
     )
 
 
