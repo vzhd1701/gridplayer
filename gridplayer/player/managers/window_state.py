@@ -14,6 +14,17 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.misc import force_terminate
 from gridplayer.utils.qt import running_app
+from gridplayer.utils.system.displays import (
+    all_screens,
+    current_screen,
+    move_window_to_screen,
+    place_window_on_screen,
+    same_screen,
+    screen_for_selector,
+    screen_label,
+    screen_selector,
+)
+from gridplayer.utils.system.launch import spawn_new_instance
 from gridplayer.utils.system.taskbar import (
     is_taskbar_hiding_available,
     set_hidden_from_taskbar,
@@ -81,6 +92,13 @@ class WindowStateManager(ManagerBase):
         self.parent().setMinimumSize(QSize(*PLAYER_MIN_SIZE))
         self.parent().resize(QSize(*PLAYER_INITIAL_SIZE))
 
+        # a window of its own, from New Window, opens on the display asked
+        # for, or the primary one
+        if env.IS_NEW_INSTANCE:
+            screen = screen_for_selector(env.ON_DISPLAY)
+            if screen is not None:
+                place_window_on_screen(self.parent(), screen)
+
         # Linux has window manager for this, the flag doesn't work there anyway
         if not env.IS_LINUX and Settings().get("player/stay_on_top"):
             self.parent().setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
@@ -122,6 +140,8 @@ class WindowStateManager(ManagerBase):
     def does(self) -> Mapping[str, Callable[..., object]]:
         return {
             "minimize": self.parent().showMinimized,
+            "new_window": self.cmd_new_window,
+            "move_to_display": self.cmd_move_to_display,
             "quit": self.cmd_quit,
             "toggle_fullscreen": self.cmd_fullscreen,
             "toggle_pause_minimized": self.toggle_pause_minimized,
@@ -130,8 +150,16 @@ class WindowStateManager(ManagerBase):
     @property
     def asks(self) -> Mapping[str, Callable[..., object]]:
         return {
+            "has_multiple_displays": self.has_multiple_displays,
             "is_fullscreen": self.parent().isFullScreen,
+            "is_on_display": self.is_on_display,
             "is_pause_minimized": self.is_pause_minimized,
+        }
+
+    @property
+    def menus(self) -> Mapping[str, Callable[..., object]]:
+        return {
+            "displays_menu": self.menu_generator_displays,
         }
 
     def changeEvent(self, event: QWindowStateChangeEvent) -> None:
@@ -181,6 +209,56 @@ class WindowStateManager(ManagerBase):
         self.closing.emit()
 
         force_terminate()
+
+    def cmd_new_window(self) -> None:
+        """Open an empty player of its own, on the display this one is on."""
+
+        screen = current_screen(self.parent())
+        selector = screen_selector(screen) if screen is not None else None
+
+        try:
+            spawn_new_instance(selector)
+        except OSError:
+            self._log.exception("Could not open a new window")
+
+    def cmd_move_to_display(self, selector: str) -> None:
+        window = self.parent()
+        target = screen_for_selector(selector)
+        if target is None:
+            return
+
+        if not move_window_to_screen(window, target):
+            return
+
+        # Wayland may keep a windowed window where it was; fullscreen is put
+        # on the display asked for
+        if not same_screen(window.screen(), target):
+            self._log.info("The display server did not move the window to %s", selector)
+
+    def has_multiple_displays(self) -> bool:
+        return len(all_screens()) >= 2
+
+    def is_on_display(self, selector: str) -> bool:
+        screen = current_screen(self.parent())
+        target = screen_for_selector(selector)
+        return screen is not None and same_screen(screen, target)
+
+    def menu_generator_displays(self) -> list[dict[str, object] | str]:
+        screens = all_screens()
+        if len(screens) < 2:
+            return []
+
+        return [
+            {
+                "title": screen_label(screen, index, screens),
+                "func": ("window_state.move_to_display", selector),
+                "check_if": ("window_state.is_on_display", selector),
+                "is_choice": True,
+                "icon": "empty",
+            }
+            for index, screen in enumerate(screens)
+            for selector in (screen_selector(screen, screens),)
+        ]
 
     def cmd_quit(self) -> None:
         self._is_quitting = True

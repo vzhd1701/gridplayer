@@ -1092,6 +1092,8 @@ SECTIONS = MappingProxyType(
             "program.settings",
             "program.about",
             "---",
+            "program.new_window",
+            "program.move_to_display",
             "program.fullscreen",
             "program.minimize",
             "program.quit",

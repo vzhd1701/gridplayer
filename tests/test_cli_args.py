@@ -12,6 +12,8 @@ from gridplayer.version import __version__
 def _clean_env(monkeypatch):
     monkeypatch.delenv(app_dir.ENV_USER_DATA_DIR, raising=False)
     monkeypatch.setattr(env, "QT_PLATFORM", env.QT_PLATFORM)
+    monkeypatch.setattr(env, "IS_NEW_INSTANCE", False)
+    monkeypatch.setattr(env, "ON_DISPLAY", None)
 
 
 def test_no_options_keeps_argv_and_env(monkeypatch):

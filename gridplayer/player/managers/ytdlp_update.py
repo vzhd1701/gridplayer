@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from gridplayer.dialogs.update_notice import show_ytdlp_ready
+from gridplayer.params import env
 from gridplayer.params.static import YtdlpChannel
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
@@ -44,6 +45,9 @@ class YtdlpUpdateManager(ManagerBase):
         self._off_thread.done.connect(self._done)
 
     def check_if_due(self) -> None:
+        if env.IS_NEW_INSTANCE:
+            return
+
         from gridplayer.utils.ytdlp.ytdlp_update import is_update_possible
 
         if not is_update_possible():

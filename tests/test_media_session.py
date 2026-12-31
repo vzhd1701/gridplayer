@@ -5,6 +5,7 @@ import pytest
 from PyQt6.QtCore import QObject, pyqtSignal
 from PyQt6.QtWidgets import QWidget
 
+from gridplayer.params import env
 from gridplayer.params.keymap import default_keymap
 from gridplayer.player.managers import media_session as media_session_module
 from gridplayer.player.managers.actions import ActionsManager
@@ -330,4 +331,14 @@ def test_no_session_to_be_had(monkeypatch):
     manager = _manager(blocks=[FakeBlock("one")])
     manager.refresh()
 
+    assert manager._session is None
+
+
+def test_a_new_window_takes_no_media_keys(settings, session, monkeypatch):
+    monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+    settings.set("player/media_keys_background", True)
+
+    manager = _manager(blocks=[FakeBlock("one")])
+
+    assert session == []
     assert manager._session is None

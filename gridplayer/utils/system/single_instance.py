@@ -168,6 +168,10 @@ def is_other_instance_running() -> bool:
 
 
 def is_delegated_to_primary(argv: list[str]) -> bool:
+    # a window of its own, started by New Window, is never handed over
+    if env.IS_NEW_INSTANCE:
+        return False
+
     if not is_other_instance_running():
         return False
 

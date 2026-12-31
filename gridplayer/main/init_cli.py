@@ -63,6 +63,18 @@ def init_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help=argparse.SUPPRESS,
     )
+    # New Window starting a player of its own (utils/system/launch.py): not
+    # for people, and not handed to an instance already running
+    parser.add_argument(
+        "--new-instance",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--on-display",
+        default=None,
+        help=argparse.SUPPRESS,
+    )
     parser.add_argument(
         "--version",
         action="version",
@@ -87,5 +99,8 @@ def init_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     if getattr(args, "platform", "auto") != "auto":
         env.QT_PLATFORM = args.platform
+
+    env.IS_NEW_INSTANCE = bool(args.new_instance)
+    env.ON_DISPLAY = args.on_display or None
 
     return args

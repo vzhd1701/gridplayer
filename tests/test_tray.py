@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.video import Video
+from gridplayer.params import env
 from gridplayer.params.settings_fields import general as general_fields
 from gridplayer.params.static import VideoInitialState
 from gridplayer.player.managers import screensaver as screensaver_module
@@ -511,6 +512,21 @@ class TestStartedAgain:
         listener._handle_input_data("ping")
 
         assert said == []
+
+
+class TestNewWindow:
+    def test_no_tray_icon_even_when_turned_on(self, settings, monkeypatch):
+        settings.set("player/tray_icon", True)
+        monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+
+        parent = QWidget()
+        manager = TrayManager(context=SimpleNamespace(), app=app_of(), parent=parent)
+        try:
+            manager.apply_settings()
+
+            assert manager._icon is None
+        finally:
+            parent.deleteLater()
 
 
 class TestTrayIcon:

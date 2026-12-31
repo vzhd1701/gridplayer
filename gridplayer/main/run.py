@@ -69,11 +69,14 @@ def run_app(is_with_plugins: bool = True) -> int:
         init_icon(app)
 
     # once the loop runs, and not over a file opened by then, such as one
-    # macOS sends as an event rather than an argument
-    if not sys.argv[1:]:
+    # macOS sends as an event rather than an argument; a window of its own,
+    # from New Window, starts empty
+    if not sys.argv[1:] and not env.IS_NEW_INSTANCE:
         QTimer.singleShot(0, player.restore_last_playlist)
 
-    # once the window and the last playlist are up
-    QTimer.singleShot(UPDATE_CHECK_DELAY_MS, player.check_for_updates)
+    # once the window and the last playlist are up; no background checks in
+    # a window of its own, still less tray icon or media keys (the managers)
+    if not env.IS_NEW_INSTANCE:
+        QTimer.singleShot(UPDATE_CHECK_DELAY_MS, player.check_for_updates)
 
     return app.exec()

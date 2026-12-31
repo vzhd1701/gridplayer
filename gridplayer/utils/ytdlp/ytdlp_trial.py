@@ -26,6 +26,7 @@ from types import ModuleType
 from typing import Any
 
 from gridplayer.params import env
+from gridplayer.utils.system.launch import own_command
 from gridplayer.utils.ytdlp.ytdlp_update import TrialResult
 
 # the option of GridPlayer's own command line the trial is run with
@@ -137,17 +138,6 @@ def run_trial(folder: Path) -> TrialResult:
         ok=bool(answer.get("ok")) and run.returncode == 0,
         details=str(answer.get("details") or ""),
     )
-
-
-def own_command() -> list[str]:
-    """How GridPlayer is started again: the app itself when frozen, its
-    Python with the package otherwise (the AppImage, the Flatpak, the snap,
-    from source), with the environment it was started with."""
-
-    if env.IS_PYINSTALLER:
-        return [sys.executable]
-
-    return [sys.executable, "-m", "gridplayer"]
 
 
 def run_trial_here(folder: str, result_file: str) -> int:
