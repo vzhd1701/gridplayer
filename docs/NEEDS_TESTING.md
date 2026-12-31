@@ -41,6 +41,18 @@ From `docs/archive/QT6_PLAN.md` 4.2 (2026-11-19).
     jump down and back; on Mesa 26.2 and in the Flatpak they don't.
 - **Look at:** text and lines sharp, the layout the same as at 100%; the cells staying put during a resize.
 
+## The screen saver, the tray, a drag on X11
+
+From the fixes to what state a video cell is in (2026-12-30).
+
+- **Checked:** offscreen, in the real app and in unit tests, with the system's part stood in for.
+- **Not tried:** on a real desktop, by hand.
+- **Look at:**
+  - Windows with a screen saver chosen: it comes on after the last playing video is closed, and after the app is quit
+    while a video plays. Not while another player still plays.
+  - A playlist saved full screen, opened from the tray: the window comes back full screen.
+  - Linux X11, where the app draws the drag itself: a video that closes at its end as it is dragged ends the drag.
+
 ## Linux on NVIDIA or AMD GPUs
 
 From `docs/archive/MPV_PLAN.md` 10.4 and 10.12 (2026-11-11).

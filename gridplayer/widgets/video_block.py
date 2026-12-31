@@ -398,6 +398,9 @@ class VideoBlock(QWidget, VideoBlockParts):
         if before is CellPhase.LOADING and phase is CellPhase.READY:
             self._is_state_change_in_progress = True
 
+        # is_meant_to_play_change is not sent from here: in the middle of a
+        # reload the screen saver would be let go of and held again
+
         # what counts down in one is not to go off in another
         self.recovery.phase_entered()
         self.stream.phase_entered(phase)

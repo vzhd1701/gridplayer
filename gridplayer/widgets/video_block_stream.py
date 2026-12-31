@@ -65,7 +65,9 @@ class StreamControl(VideoBlockPart):
 
     def phase_entered(self, phase: CellPhase) -> None:
         """Loaded afresh, or let go of, the stream is fitted to the pane as it
-        loads. A pane resized since then is seen to once it is up."""
+        loads. A pane resized since then is seen to once it is up.
+
+        The auto reload counts on: one that failed is opened again by it."""
 
         if phase is not CellPhase.READY:
             self._adapt_timer.stop()
