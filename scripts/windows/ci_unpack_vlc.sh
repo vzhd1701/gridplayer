@@ -17,4 +17,12 @@ echo "$VLC_SHA256 *build/$VLC_ARCHIVE" | sha256sum -c -
 
 libvlc="$PWD/build/vlc/vlc-$VLC_VERSION/libvlc.dll"
 test -f "$libvlc"
+
+# VLC's list of its plugins, made as for the package (build_win.sh): the zip
+# comes without. Each start of VLC loaded every plugin to see what it is, and
+# the 83rd in one process ended it (exit code 3221226505)
+plugins="$(dirname "$libvlc")/plugins"
+"$(dirname "$libvlc")/vlc-cache-gen.exe" "$(cygpath -w "$plugins")"
+test -f "$plugins/plugins.dat"
+
 echo "PYTHON_VLC_LIB_PATH=$(cygpath -w "$libvlc")" >> "$GITHUB_ENV"

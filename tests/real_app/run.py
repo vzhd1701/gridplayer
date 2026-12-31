@@ -40,6 +40,7 @@ What a run covers of the app, but for VLC's own processes:
 """
 
 import argparse
+import ctypes
 import faulthandler
 import gc
 import importlib
@@ -175,6 +176,16 @@ def _stop_watching(out: Path) -> None:
             (out / name).unlink()
 
 
+def _have_crashes_reported() -> None:
+    """CI's Windows keeps a dump of each crash (scripts/windows/ci_crash_dumps.sh),
+    but of none in what Git Bash starts, which has their reporting off."""
+
+    if sys.platform == "win32" and os.environ.get("CI"):
+        no_crash_reports = 0x2  # SEM_NOGPFAULTERRORBOX
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetErrorMode(kernel32.GetErrorMode() & ~no_crash_reports)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("scenario")
@@ -185,6 +196,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     _watch_for_a_hang(out)
+    _have_crashes_reported()
 
     if not media.is_ffmpeg_installed():
         print("ffmpeg is needed to make the media", file=sys.stderr)
