@@ -413,6 +413,25 @@ class TestWindowSaved:
         player.manager.cmd_fullscreen()
         assert self._said(player) == (False, False)
 
+    @pytest.mark.parametrize("is_start_maximized", [True, False])
+    def test_started_full_screen_with_a_playlist_it_is_left_as_set_to_start(
+        self, settings, player, is_start_maximized
+    ):
+        """Its playlist is opened before the window is first shown (run_app)."""
+
+        settings.set("player/start_fullscreen", True)
+        settings.set("player/start_maximized", is_start_maximized)
+        player.manager.start()
+        normal = window_state_module.WindowState(
+            is_maximized=False, is_fullscreen=False, geometry=""
+        )
+
+        player.manager.restore_window_state(normal)
+        player.window.showFullScreen()
+        player.manager.cmd_fullscreen()
+
+        assert self._said(player) == (is_start_maximized, False)
+
 
 class TestAway:
     @pytest.fixture

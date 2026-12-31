@@ -85,12 +85,7 @@ class WindowStateManager(ManagerBase):
         if not env.IS_LINUX and Settings().get("player/stay_on_top"):
             self.parent().setWindowFlag(Qt.WindowType.WindowStaysOnTopHint)
 
-        self._is_maximized_pre_fullscreen = all(
-            (
-                Settings().get("player/start_fullscreen"),
-                Settings().get("player/start_maximized"),
-            )
-        )
+        self._is_maximized_pre_fullscreen = self._is_full_screen_start_maximized()
 
         app = running_app()
 
@@ -109,6 +104,13 @@ class WindowStateManager(ManagerBase):
 
             # the Dock icon clicked, or the app opened again
             app.applicationStateChanged.connect(self._on_application_state)
+
+    def _is_full_screen_start_maximized(self) -> bool:
+        """Started full screen, to be maximized once that is left."""
+
+        return Settings().get("player/start_fullscreen") and Settings().get(
+            "player/start_maximized"
+        )
 
     @property
     def event_map(self) -> Mapping[QEvent.Type, Callable[..., object]]:
@@ -407,9 +409,13 @@ class WindowStateManager(ManagerBase):
 
         self.parent().restoreGeometry(geometry)
 
+        # opened as the app starts, before the window is shown as the settings
+        # have it
+        is_starting = not self.parent().isVisible() and not self._is_in_tray
+
         self._is_maximized_pre_fullscreen = (
             window_state.is_fullscreen and window_state.is_maximized
-        )
+        ) or (is_starting and self._is_full_screen_start_maximized())
 
         # in the tray, the window comes back as the playlist has it
         if self._is_in_tray:
