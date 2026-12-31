@@ -13,6 +13,7 @@ from gridplayer.params.static import SeekSyncMode, VideoInitialState
 from gridplayer.player.managers.video_blocks import VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.time_txt import offset_txt
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_sync import (
     CATCH_UP_GUESS_MAX_MS,
@@ -328,6 +329,7 @@ class TestViewer:
     def test_stopped_by_the_viewer_it_is_out_of_the_time(self):
         block = self._block()
 
+        block.is_closing = False
         VideoBlock.stop_playback(block)
 
         block.sync.drop.assert_called_once_with()
@@ -357,12 +359,12 @@ class TestAskedWhileOnItsWay:
     def _block(self):
         block = MagicMock()
         block.is_video_initialized = True
-        block.is_loading = False
-        block.is_error = False
+        block._phase = CellPhase.READY
         block._is_state_change_in_progress = False
         block._wanted_pause = None
         block.video_params.is_paused = False
         block.set_own_pause = partial(VideoBlock.set_own_pause, block)
+        block._pause_player = partial(VideoBlock._pause_player, block)
         block._set_playback_state.side_effect = lambda state: setattr(
             block.video_params, "is_paused", state == VideoInitialState.PAUSED
         )

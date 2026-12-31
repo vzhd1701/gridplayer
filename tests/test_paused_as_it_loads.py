@@ -14,6 +14,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils.url_resolve.static import ResolvedList, ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_sync import SyncHold
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from tests.support.files import touch
@@ -244,6 +245,30 @@ class TestWaitingForItsList:
         assert cell.is_video_initialized
         assert cell.video_params.is_paused
 
+    @pytest.mark.parametrize("is_paused", [True, False])
+    def test_the_first_of_its_list_what_it_waits_under_is_opened(
+        self, make_video_block, tmp_path, is_paused
+    ):
+        """As several files added in one cell are: it waits under the first."""
+
+        files = touch(tmp_path, "a.mp4", "b.mp4")
+        cell = make_video_block()
+        video = Video(uri=files[0], playback_state=VideoInitialState.PLAYING)
+        cell.ctx.lists.wait_for_list(video.id)
+        cell.set_video(video)
+        assert cell.phase is CellPhase.WAITING
+        cell.set_pause(is_paused)
+
+        self._read(cell)
+        media_list = cell.ctx.lists.add(
+            MediaList(items=[ListItem(uri=file) for file in files])
+        )
+        cell.navigation.play_read_list(media_list.id, 0)
+
+        assert cell.is_video_initialized
+        assert cell.video_params.is_paused == is_paused
+        assert cell.navigation.held_item.uri == files[0]
+
     def test_paused_its_link_a_video_after_all_is_opened_paused(self, cell):
         cell.set_pause(True)
 
@@ -292,6 +317,74 @@ def test_its_file_gone_the_next_there_is_is_opened_paused(make_cell, tmp_path):
 
     assert cell.video_params.uri == there
     assert cell.is_video_initialized
+    assert cell.video_params.is_paused
+
+
+def test_the_only_one_of_its_list_gone_it_says_so(make_cell, tmp_path):
+    cell = make_cell()
+    (gone,) = touch(tmp_path, "gone.mp4")
+    video = _list_of(cell, [gone])
+    gone.unlink()
+
+    cell.set_video(video)
+
+    assert cell.is_error
+
+
+def test_its_file_gone_and_off_the_list_it_waits_for_it_is_opened(make_cell, tmp_path):
+    """For its player to say the file is gone: the list read again says nothing
+    to it any more."""
+
+    cell = make_cell()
+    (gone,) = touch(tmp_path, "gone.mp4")
+    video = _list_of(cell, [gone])
+    gone.unlink()
+    cell.ctx.lists.expect_reading([video.list_id])
+    cell.set_video(video)
+    assert cell.phase is CellPhase.WAITING
+
+    cell.navigation.leave_list()
+
+    assert cell.is_video_initialized
+
+
+@pytest.mark.parametrize("is_paused", [True, False])
+@pytest.mark.parametrize("is_given_to_its_player", [True, False])
+def test_a_snapshot_taken_as_it_loads_is_opened_as_it_says(
+    make_cell, is_given_to_its_player, is_paused
+):
+    """Not as was asked of the cell before."""
+
+    cell = make_cell(frame=_SlowFrame)
+    if is_given_to_its_player:
+        _resolve(cell)
+    cell.set_pause(not is_paused)
+    if is_paused:
+        cell.set_pause(True)
+        cell.set_pause(False)
+
+    snapshot = cell.video_params.model_copy()
+    snapshot.playback_state = (
+        VideoInitialState.PAUSED if is_paused else VideoInitialState.PLAYING
+    )
+    cell.apply_snapshot(snapshot)
+    _resolve(cell)
+    cell.video_driver.up()
+
+    assert cell.phase is CellPhase.READY
+    assert cell.video_params.is_paused == is_paused
+
+
+def test_a_snapshot_taken_as_a_stopped_one_is_played_is_opened_paused(make_cell):
+    cell = make_cell(frame=_SlowFrame, playback_state=VideoInitialState.STOPPED)
+    cell.set_pause(False)
+
+    snapshot = cell.video_params.model_copy()
+    snapshot.playback_state = VideoInitialState.PAUSED
+    cell.apply_snapshot(snapshot)
+    _resolve(cell)
+    cell.video_driver.up()
+
     assert cell.video_params.is_paused
 
 
@@ -357,3 +450,70 @@ def test_held_for_the_others_and_loading_again_it_is_paused_once_let_go(
     cell.sync.let_go()
 
     assert cell.video_params.is_paused
+
+
+@pytest.mark.parametrize("asked", [(True,), (True, False)], ids=["paused", "played"])
+def test_a_stopped_one_played_takes_what_is_asked_as_its_list_is_read(make_cell, asked):
+    block = make_cell(
+        frame=_SlowFrame, playback_state=VideoInitialState.STOPPED, read_as_list=True
+    )
+    block.set_pause(False)
+    assert block.phase is CellPhase.WAITING
+
+    for is_paused in asked:
+        block.set_pause(is_paused)
+
+    # one video after all
+    block.video_params.read_as_list = None
+    block.navigation.play_read(LINK)
+    _resolve(block)
+    block.video_driver.up()
+
+    assert block.phase is CellPhase.READY
+    assert block.video_params.is_paused == asked[-1]
+
+
+def _look_up_slowly(mocker):
+    mocker.patch.object(VideoURLResolver, "is_busy", True)
+
+
+def test_a_snapshot_with_it_stopped_stops_one_whose_link_is_looked_up(
+    make_cell, mocker
+):
+    _look_up_slowly(mocker)
+    cell = make_cell(frame=_SlowFrame)
+    asked = cell.opening.url_resolver
+    snapshot = cell.video_params.model_copy()
+    snapshot.playback_state = VideoInitialState.STOPPED
+
+    cell.apply_snapshot(snapshot)
+
+    assert asked.is_closed
+    assert cell.is_stopped
+
+
+def test_a_snapshot_with_it_stopped_stops_the_reading_of_its_list(make_video_block):
+    cell = make_video_block()
+    video = Video(uri=LINK, playback_state=VideoInitialState.PLAYING)
+    reading = cell.ctx.lists.wait_for_list(video.id)
+    cell.set_video(video)
+    snapshot = cell.video_params.model_copy()
+    snapshot.playback_state = VideoInitialState.STOPPED
+
+    cell.apply_snapshot(snapshot)
+
+    assert reading.is_set()
+    assert cell.is_stopped
+
+
+def test_a_snapshot_has_a_link_looked_up_once_at_a_time(make_cell, mocker):
+    """Else both answers would be opened."""
+
+    _look_up_slowly(mocker)
+    cell = make_cell(frame=_SlowFrame)
+    asked = cell.opening.url_resolver
+
+    cell.apply_snapshot(cell.video_params.model_copy())
+
+    assert asked.is_closed
+    assert not cell.opening.url_resolver.is_closed

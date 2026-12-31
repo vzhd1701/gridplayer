@@ -39,6 +39,7 @@ from gridplayer.utils.url_resolve.static import (
     ResolvedVideo,
 )
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_navigation import NOT_ON_LIST_TXT
 from gridplayer.widgets.video_block_recovery import (
@@ -190,6 +191,7 @@ class TestGoingAlongTheList:
         )
         block = make_cell(channels)
         block.network_error()
+        block.reload()
         block.network_error()
 
         block.navigation.next()
@@ -202,6 +204,7 @@ class TestGoingAlongTheList:
         )
         block = make_cell(channels)
         block.network_error()
+        block.reload()
         block.network_error()
         block.navigation.next()
 
@@ -219,6 +222,7 @@ class TestGoingAlongTheList:
         )
         block = make_cell(channels)
         block.network_error()
+        block.reload()
         block.network_error()
 
         block.set_video(Video(uri="https://example.com/other.mp4"))
@@ -725,7 +729,7 @@ class TestTheEndOfTheList:
 
         QTest.qWait(0)
 
-        assert block._is_closing
+        assert block.is_closing
 
     def test_before_the_end_the_list_goes_on(self, make_cell, file_list, files):
         block = make_cell(file_list, index=0, list_end_action=ListEndAction.STOP)
@@ -1509,7 +1513,7 @@ class TestALinkThatTurnsOutToBeAList:
     def test_not_once_the_cell_is_closing(self, make_cell, file_list, files):
         block = make_cell(file_list)
         block.navigation.link_was_a_list(self.SITE_LIST)
-        block._is_closing = True
+        block.enter(CellPhase.CLOSING)
 
         QTest.qWait(0)
 

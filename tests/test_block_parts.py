@@ -45,7 +45,6 @@ def test_one_that_is_private_is_seen(line):
 
 def _block_with_parts():
     block = Mock(_parts=[Mock(spec=VideoBlockPart) for _ in range(2)], is_closing=False)
-    block._is_closing = False
     block.is_file_let_go = False
     block.seek.going_to_ms = None
     block.video_driver.length = 10_000
@@ -118,7 +117,7 @@ def test_a_part_does_nothing_of_its_own():
 
 
 def test_every_part_is_told_the_cell_closes():
-    block = Mock(spec=VideoBlock, _is_closing=False, has_video=False, id="1")
+    block = Mock(spec=VideoBlock, is_closing=False, has_video=False, id="1")
     block.log = Mock()
     block._parts = [Mock(spec=VideoBlockPart) for _ in range(2)]
     block.isVisible.return_value = False

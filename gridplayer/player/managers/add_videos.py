@@ -276,9 +276,9 @@ class _CellReader(QObject):
     # items read and how far through the list in percent; see reading_txt
     progress = pyqtSignal(object, str, object, object)
 
-    # the waiting cell's video id, and what was read for it; None where
-    # the cell waits no more, closed
-    done = pyqtSignal(object, object)
+    # the waiting cell's video id, what is set once it waits no more for this
+    # reading, and what was read for it; None where it was stopped
+    done = pyqtSignal(object, object, object)
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -316,7 +316,7 @@ class _CellReader(QObject):
         max_list_bytes: int,
     ) -> None:
         if stop.is_set():
-            self.done.emit(video_id, None)
+            self.done.emit(video_id, stop, None)
             return
 
         tell = Throttled(
@@ -332,7 +332,7 @@ class _CellReader(QObject):
             log_failure(logging.getLogger(__name__), "Failed to read what was added", e)
             expanded = Expanded(failed=tuple((uri, str(e)) for uri in uris))
 
-        self.done.emit(video_id, expanded)
+        self.done.emit(video_id, stop, expanded)
 
 
 def fetch_list_url(
@@ -882,13 +882,20 @@ class AddVideosManager(ManagerBase):
 
         self._ctx.lists.tell_waiting(video_id, text, percent)
 
-    def _cell_read(self, video_id: UUID, expanded: Expanded | None) -> None:
+    def _cell_read(
+        self, video_id: UUID, stop: threading.Event, expanded: Expanded | None
+    ) -> None:
         """What was read for a waiting cell put in it: the list played from
         its first item, or the one video it turned out to be. A cell closed
         meanwhile has nothing put in it; one that nothing could be read for
         is closed, and why is said."""
 
         self.cells_reading -= 1
+
+        # stopped, maybe to be played again since, waiting for another reading
+        if stop.is_set():
+            return
+
         self._ctx.lists.stop_waiting(video_id)
 
         block = self._ctx.video_blocks.by_video_id(video_id)

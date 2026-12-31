@@ -72,6 +72,7 @@ class FolderNavigator:
         switch: Callable[[Path | None], None],
         tell: Callable[[str], None],
         tell_next: Callable[[str], None],
+        stay: Callable[[str], None],
         hold_end: Callable[[], bool],
         open_elsewhere: Callable[[], Iterable[Path]],
     ) -> None:
@@ -82,6 +83,8 @@ class FolderNavigator:
         # a word on the cell's overlay, now or once the next file shows
         self._tell = tell
         self._tell_next = tell_next
+        # nothing to go to, and why: the video stays where it is
+        self._stay = stay
         # for a step the end of the video asked for, taken late: hold the
         # video where it is instead if it is to stay, and say whether it did
         self._hold_end = hold_end
@@ -241,7 +244,7 @@ class FolderNavigator:
 
         # none of the kinds picked, beside the one playing: it stays
         if new_video is None and current.is_file():
-            self._tell(translate("Folder Navigation", "No other files to play here"))
+            self._stay(translate("Folder Navigation", "No other files to play here"))
             return
 
         self._switch(new_video)

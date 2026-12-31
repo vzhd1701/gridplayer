@@ -306,6 +306,24 @@ def _no_plugin_failed():
 
 
 @pytest.fixture(autouse=True)
+def _no_wrong_step(monkeypatch):
+    """A cell gone where it can't from where it was: the app only logs it."""
+
+    from gridplayer.widgets.video_block import VideoBlock
+
+    wrong = []
+    monkeypatch.setattr(
+        VideoBlock,
+        "_tell_wrong_step",
+        lambda _block, before, phase: wrong.append(f"{before.name} to {phase.name}"),
+    )
+
+    yield
+
+    assert wrong == []
+
+
+@pytest.fixture(autouse=True)
 def _no_real_cookies(tmp_path, monkeypatch):
     """Keep every test away from the jar the user actually has.
 
@@ -408,6 +426,7 @@ def make_video_block():
     """A real video block with nothing in it yet, over the player of no video
     unless given another, cleaned up after the test."""
 
+    from gridplayer.widgets.cell_phase import CellPhase
     from gridplayer.widgets.video_block import VideoBlock
 
     made = []
@@ -426,6 +445,9 @@ def make_video_block():
     yield _make
 
     for block, _parent in made:
+        # closed: what it counts down to is not for the tests after it
+        if not block.is_closing:
+            block.enter(CellPhase.CLOSING)
         block.cleanup()
         block.opening.url_resolver.cleanup()
 

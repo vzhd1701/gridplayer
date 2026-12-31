@@ -13,6 +13,7 @@ from gridplayer.models.audio_selection import (
 from gridplayer.models.media import AudioTrack
 from gridplayer.models.stream import Streams
 from gridplayer.models.video import Video
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_stream import StreamControl
@@ -60,6 +61,7 @@ class _Block(QObject, StandInCell):
     A QObject, for the stream part's timers to belong to."""
 
     is_stopped = VideoBlock.is_stopped
+    _phase = CellPhase.READY
     is_local_file = VideoBlock.is_local_file
 
     def __init__(

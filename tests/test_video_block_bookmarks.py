@@ -872,7 +872,7 @@ class TestAMarkersMenu:
         self._item(block.bookmarker.marker_menu((30000,)), "Rename Bookmark…").trigger()
 
         assert block.video_params.uri == tmp_path / "movie.mkv"
-        assert not block._is_closing
+        assert not block.is_closing
         assert block.video_params.is_paused
         assert block.notices[-1] == f"Paused at the start instead of “{action_txt}”"
         assert block.bookmarks[1] == Bookmark(time_ms=30000, name="Win")

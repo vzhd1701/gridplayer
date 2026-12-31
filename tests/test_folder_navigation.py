@@ -8,6 +8,7 @@ import pytest
 from PyQt6.QtWidgets import QApplication
 
 from gridplayer.models.audio_selection import AudioExternal
+from gridplayer.models.media_list import ListItem, MediaList
 from gridplayer.models.playlist import Playlist
 from gridplayer.models.video import Video
 from gridplayer.params.static import (
@@ -18,6 +19,7 @@ from gridplayer.params.static import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.widgets.cell_phase import CellPhase
 from tests.support.blocks import block_context, dummy_frame
 from tests.support.files import touch
 from tests.support.managers import menu_item_names
@@ -273,6 +275,73 @@ class TestWhileTheTreeIsLookedThrough:
 
         assert _uri(block) == tree / "a.mp4"
 
+    @pytest.fixture
+    def deleted(self, make_block, tree, held_scans):
+        """A cell whose file was deleted, its next one still looked for."""
+
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.let_go_of_file()
+        (tree / "a.mp4").unlink()
+        block.take_file_back()
+        block.navigation.go_on_from_deleted()
+        assert block.phase is CellPhase.WAITING
+
+        return block
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            pytest.param(
+                lambda block: block.ending.set_action(VideoEndAction.LOOP_FILE),
+                id="end action",
+            ),
+            pytest.param(
+                lambda block: block.navigation.set_dir_recursive(False),
+                id="subfolders off",
+            ),
+        ],
+    )
+    def test_its_file_deleted_it_goes_on_whatever_is_set_meanwhile(
+        self, deleted, tree, held_scans, change
+    ):
+        """There is nothing else for it to wait for."""
+
+        change(deleted)
+        held_scans.finish()
+
+        assert _uri(deleted) == tree / "b.mp4"
+        assert deleted.is_video_initialized
+
+    def test_its_file_deleted_and_given_a_list_meanwhile_it_goes_on_along_it(
+        self, deleted, tree, held_scans
+    ):
+        media_list = deleted.ctx.lists.add(
+            MediaList(
+                items=[
+                    ListItem(uri=tree / "a.mp4"),
+                    ListItem(uri=tree / "s2" / "e.mp4"),
+                ]
+            )
+        )
+
+        deleted.navigation.take_list(media_list.id, 0)
+        held_scans.finish()
+
+        assert _uri(deleted) == tree / "s2" / "e.mp4"
+        assert deleted.is_video_initialized
+
+    def test_its_file_deleted_and_there_again_with_no_other_it_is_played(
+        self, deleted, tree, held_scans
+    ):
+        touch(tree, "a.mp4")
+        deleted.navigation.set_folder_kinds(FolderKinds.PICTURES)
+
+        held_scans.finish()
+
+        assert _uri(deleted) == tree / "a.mp4"
+        assert deleted.is_video_initialized
+        assert deleted.notices[-1] == "No other files to play here"
+
     def test_bookmarks_edited_since_the_end_hold_the_video(
         self, make_block, tree, held_scans
     ):
@@ -355,7 +424,7 @@ class TestWhileTheTreeIsLookedThrough:
         held_scans.finish()
 
         assert held_scans.keys == []
-        assert block._is_error
+        assert block.is_error
 
 
 class TestOffTheInterfaceThread:

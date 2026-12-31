@@ -17,6 +17,12 @@ an attribute and listed in `video_block_parts.py`, nowhere else.
   a `Mock` block will not notice.
 * `block.video_params` and `block.video_driver` raise where the cell has no video,
   or none opened: ask `has_video` / `has_driver` first, never `is None`.
+* Where the cell has got to with its video (stopped, waiting, loading, reconnecting,
+  ready, failed, closing) is its `phase` (`cell_phase.py`), changed by `enter()` alone
+  and never worked out from the player, a timer or a flag. What the viewer wants, to
+  play or be paused, is apart: `playback_state`. A new timer belongs to a phase and
+  stops as it is left. A step that makes no sense fails the tests: `test_cell_phase.py`
+  has what each thing asked does in every phase.
 * What belongs to one load of the video (what its site said, the stream and files
   its player was opened with) goes in `VideoLoad` (`video_block_load.py`), read as
   `block.load.x`: made anew as a load starts and as another video is put in the

@@ -17,6 +17,7 @@ from gridplayer.utils.qt import qt_connect
 from gridplayer.utils.url_resolve.static import ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.utils.video.pictures import is_qt_picture
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 from gridplayer.widgets.video_block_load import VideoLoad
 from gridplayer.widgets.video_frame_base import VideoFrameBase
@@ -70,7 +71,11 @@ class OpeningControl(VideoBlockPart):
         block = self._block
 
         # Play All reaches a closed one too, till Qt deletes it
-        if block.is_closing or block.is_file_let_go:
+        if block.is_closing:
+            return
+
+        if block.is_file_let_go:
+            block.enter(CellPhase.WAITING)
             return
 
         # what went wrong before is behind it, but while it is tried again
@@ -100,6 +105,7 @@ class OpeningControl(VideoBlockPart):
             block.navigation.go_on_from_gone_file()
             return
 
+        block.enter(CellPhase.LOADING)
         block.sync_cell_background()
         self.ensure_driver()
 
@@ -195,6 +201,8 @@ class OpeningControl(VideoBlockPart):
 
     def finish(self) -> None:
         block = self._block
+
+        block.enter(CellPhase.READY)
 
         # the video is playing, so whatever went wrong before is behind us
         block.status.last_error = None
@@ -450,6 +458,12 @@ class OpeningControl(VideoBlockPart):
         url_resolver.failed.connect(block.status.resolve_failed)
 
         return url_resolver
+
+    def stop_resolving(self) -> None:
+        """Its link looked up no more, if it is: no answer comes."""
+
+        if self.url_resolver is not None and self.url_resolver.is_busy:
+            self.reset_resolver()
 
     def reset_resolver(self) -> None:
         self.url_resolver.error.disconnect()

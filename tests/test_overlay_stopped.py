@@ -484,7 +484,7 @@ def test_show_overlay_while_loading(mocker):
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = True
-    block._is_error = False
+    block.is_error = False
     block.isVisible.return_value = True
 
     overlay_part_of(block).show()
@@ -501,7 +501,7 @@ def test_show_overlay_on_error(mocker):
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = False
-    block._is_error = True
+    block.is_error = True
     block.isVisible.return_value = True
 
     overlay_part_of(block).show()
@@ -634,7 +634,7 @@ def test_show_overlay_skipped_when_cell_hidden(mocker):
     block.ctx.is_drag_ui = False
     block.ctx.is_overlay_suppressed = False
     block.is_loading = False
-    block._is_error = False
+    block.is_error = False
     block.status.is_kept_for_picture = False
     block.isVisible.return_value = False
 
@@ -703,7 +703,7 @@ def test_stopped_cell_has_its_idle_disc_back_as_a_drag_goes_on_to_another(
     mocker, make_video_block
 ):
     block = make_video_block()
-    block.video_params = Video(uri="http://a/b.mp4", is_stopped=True)
+    block.set_video(Video(uri="http://a/b.mp4", is_stopped=True))
     block.ctx.is_drag_ui = True
     block.set_drag_ui(True)
     solid = mocker.patch("gridplayer.widgets.video_block.paint_solid_outline")

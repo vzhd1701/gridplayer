@@ -226,7 +226,7 @@ def test_with_no_length_known_it_is_not_watched(block, clock):
 def test_letting_the_player_go_stops_the_watch(block, clock):
     block.recovery.loaded()
 
-    block.recovery.cleaning_up()
+    block.recovery.phase_entered()
 
     block.recovery._stall_timer.stop.assert_called()
 

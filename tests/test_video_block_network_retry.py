@@ -1,7 +1,6 @@
 """Reloading a network video that failed, instead of giving up on it."""
 
 import logging
-from functools import partial
 from unittest.mock import call
 
 import pytest
@@ -10,6 +9,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import NetworkRetryMode
 from gridplayer.settings import Settings
 from gridplayer.utils.errors.video_errors import ShownError
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_recovery import RecoveryControl
 from tests.support.blocks import stand_in_dialogs
@@ -37,8 +37,6 @@ def _block(mocker, retries=0, countdown=0):
     block.video_params = Video(uri="http://example.com/a.mp4")
     block.status.last_error = ShownError(title="Connection lost", is_network=True)
 
-    block.forget_failure = partial(VideoBlock.forget_failure, block)
-
     block.recovery = RecoveryControl(block)
     block.recovery._retries = retries
     block.recovery._countdown = countdown
@@ -61,7 +59,7 @@ def test_a_retry_is_scheduled_counted_and_waited_for(mocker):
 
     assert block.recovery.retries == 1
     assert block.recovery._countdown == 1
-    assert block._is_error is False
+    block.enter.assert_called_once_with(CellPhase.RECONNECTING)
 
     # the player is of no use until the video comes back, and holding it
     # keeps a VLC process busy for the whole wait
@@ -100,7 +98,7 @@ def test_the_error_is_shown_once_there_is_nothing_left_to_try(mocker):
 
     VideoBlock.network_error(block)
 
-    assert block._is_error is True
+    block.enter.assert_called_once_with(CellPhase.FAILED)
     # how many times it was tried, for its Details
     block.status.show_error_card.assert_called_once_with(2)
     assert block.recovery.retries == 0
@@ -113,7 +111,7 @@ def test_no_error_is_shown_while_a_retry_is_pending(mocker):
 
     VideoBlock.network_error(block)
 
-    assert block._is_error is False
+    block.enter.assert_called_once_with(CellPhase.RECONNECTING)
     assert call("network-error") not in block.status.show.call_args_list
     block.recovery._retry_timer.start.assert_called_once()
 

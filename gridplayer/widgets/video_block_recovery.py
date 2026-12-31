@@ -20,6 +20,7 @@ from gridplayer.params.static import (
 )
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import VideoBlockPart, while_loading
 from gridplayer.widgets.video_status import LoadStage
 
@@ -130,8 +131,9 @@ class RecoveryControl(VideoBlockPart):
 
         return self._retries
 
-    def cleaning_up(self) -> None:
-        """Count down to nothing."""
+    def phase_entered(self) -> None:
+        """Count down to nothing: each count is one phase's own, begun once it
+        is entered."""
 
         self._retry_timer.stop()
         self._skip_timer.stop()
@@ -281,11 +283,6 @@ class RecoveryControl(VideoBlockPart):
             and block.video_driver.length > 0
         )
 
-    def stop_retry_countdown(self) -> None:
-        """The reload counted down to is being made now, the tries kept."""
-
-        self._retry_timer.stop()
-
     @property
     def is_skip_counting(self) -> bool:
         return self._skip_timer.isActive()
@@ -362,7 +359,7 @@ class RecoveryControl(VideoBlockPart):
             f"Network error, retry {self._retries} in {self._countdown}s"
         )
 
-        self._block.forget_failure()
+        self._block.enter(CellPhase.RECONNECTING)
 
         # the driver is of no use until the video is loaded again, and
         # holding on to it keeps a VLC player busy for the whole wait

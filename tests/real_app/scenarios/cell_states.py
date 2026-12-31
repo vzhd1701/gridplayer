@@ -723,8 +723,32 @@ def _quit_while_it_plays(d):
     d.check("let sleep by then", ended == [False], ended)
 
 
+def _several_files_in_one_cell(d):
+    """It waits for its list under the first of them."""
+
+    settings = PlaylistSettings()
+    before = settings.get("playlist/add_mode")
+    settings.set("playlist/add_mode", AddMode.ONE_CELL)
+    try:
+        d.managers.video_blocks.close_all()
+        d.open(*d.media.clips[:2])
+        cell = d.wait_for_cell("a.mp4")
+    finally:
+        settings.set("playlist/add_mode", before)
+
+    d.check("in one cell", len(d.cells) == 1, len(d.cells))
+    d.check("not paused", not cell.video_params.is_paused)
+    d.act(cell, "navigation.next_file")
+    d.wait_until(
+        lambda: "b.mp4" in str(cell.video_params.uri) and cell.is_video_initialized,
+        "its next plays",
+        15,
+    )
+
+
 def scenario(d):
     d.part(_stop_then_play)
+    d.part(_several_files_in_one_cell)
     d.part(_stop_then_play_all)
     d.part(_play_all_as_it_reconnects)
     d.part(_next_as_it_loads)

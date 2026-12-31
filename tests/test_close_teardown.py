@@ -12,6 +12,7 @@ from gridplayer.player.managers.window_state import WindowStateManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_frame_dummy import VideoFrameDummy
 from gridplayer.widgets.video_frame_vlc_sw import VideoFrameVLCSW
@@ -293,7 +294,7 @@ def cell(mocker, tmp_path):
 
     yield block, window
 
-    if not block._is_closing:
+    if not block.is_closing:
         block.close_silently()
     VideoBlock.cleanup(block)
     window.deleteLater()
@@ -533,11 +534,13 @@ class TestPausedWhileLoading:
         block.video_params.playback_state = VideoInitialState.PAUSED
         block.video_driver = mocker.Mock(is_video_initialized=False)
         block.opening.start = mocker.Mock()
+        block.enter(CellPhase.LOADING)
         yield block
         block.video_driver = None
 
     def _loaded(self, block, is_paused=True):
         block.video_driver.is_video_initialized = True
+        block.enter(CellPhase.READY)
         block.playback_status_changed(is_paused)
 
     def test_it_plays_once_loaded_with_no_second_load(self, loading):
@@ -569,7 +572,8 @@ class TestPausedWhileLoading:
         loading.video_driver.set_pause.assert_not_called()
 
     def test_a_stopped_one_is_loaded_to_play(self, loading):
-        loading.video_params.playback_state = VideoInitialState.STOPPED
+        loading.video_driver = None
+        loading.stop_playback()
 
         loading.set_pause(False)
 

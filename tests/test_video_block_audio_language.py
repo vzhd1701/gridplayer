@@ -12,6 +12,7 @@ from gridplayer.models.audio_selection import (
 )
 from gridplayer.models.stream import STREAM_QUALITY_AUTO, Stream, Streams
 from gridplayer.models.video import Video
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_audio import AudioControl
 from gridplayer.widgets.video_block_load import OpenedStream, VideoLoad
 from gridplayer.widgets.video_block_stream import StreamControl
@@ -187,6 +188,8 @@ def test_switching_language_calls_off_a_pending_quality_adapt(mocker):
 
     block = _block(mocker, "en")
     block.load.stream = OpenedStream(audio_language="en")
+    # as a block loading again does
+    block.reset.side_effect = lambda **_: block.stream.phase_entered(CellPhase.LOADING)
 
     block.stream.set_audio_language("cop")
 

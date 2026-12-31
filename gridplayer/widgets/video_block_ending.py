@@ -74,9 +74,9 @@ class EndingControl(VideoBlockPart):
         if self._block.is_live and end_action not in end_actions_for(self._block):
             return
 
-        self._block.navigation.cancel_steps()
-
         self._block.video_params.end_action = end_action
+
+        self._block.navigation.steps_changed()
 
         self._block.still.refresh()
 

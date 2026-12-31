@@ -14,6 +14,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.drop_zone import DropZone
 from gridplayer.utils.layout import GridLayout, Weights
 from gridplayer.utils.layout.flow_layout import FlowMode
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.empty_cell import EmptyCell
 from tests.support.blocks import CellIds, Cells
 from tests.support.files import touch
@@ -949,7 +950,7 @@ def test_what_was_dropped_on_a_cell_closed_since_goes_where_there_is_room(
     manager.fixed.layout.replace_id("A", None)
     closed = make_video_block()
     closed.set_video(Video(uri=touch(tmp_path, "a.mp4")[0]))
-    closed._is_closing = True
+    closed.enter(CellPhase.CLOSING)
     set_video = mocker.patch.object(closed, "set_video")
 
     manager.cmd_layout_drop(["C"], None, closed, DropZone.CENTER, is_replace)

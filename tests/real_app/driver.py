@@ -457,6 +457,14 @@ class Driver:
         self.errors.append(self._in_part(text))
         self._step(self._in_part(f"ERROR {kind.__name__}: {value}"))
 
+    def wrong_step(self, block, before, phase) -> None:
+        """A cell gone where it can't from where it was, which the app only logs
+        (see VideoBlock.enter)."""
+
+        text = f"cell {block.id} went from {before.name} to {phase.name}"
+        self.errors.append(self._in_part(text))
+        self._step(self._in_part(f"ERROR {text}"))
+
     def crashed(self, traceback_txt: str) -> None:
         """In place of the window the app says a player's crash in."""
 
@@ -965,6 +973,7 @@ def start(
     from gridplayer.player import Player
     from gridplayer.plugins import BUNDLED
     from gridplayer.utils import plugin_guard
+    from gridplayer.widgets.video_block import VideoBlock
 
     if not may_plugins_fail:
         # an error in the report, not a box holding the run up
@@ -983,6 +992,7 @@ def start(
     player.show()
 
     driver = Driver(app, player, media, out, may_plugins_fail)
+    VideoBlock._tell_wrong_step = lambda block, *step: driver.wrong_step(block, *step)
     driver.close_unanswered()
     return driver
 

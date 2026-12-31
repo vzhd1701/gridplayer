@@ -14,6 +14,7 @@ from gridplayer.drivers.seek_landing import (
 from gridplayer.models.overlay_rules import OverlayRules
 from gridplayer.models.video import Video
 from gridplayer.params.static import SeekAim, VideoEndAction, VideoInitialState
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
@@ -175,7 +176,7 @@ def test_stopped_overlay_uses_hide_timer(mocker):
     block.ctx.overlay = OverlayRules(timeout_s=3, is_fade=False)
     block.is_stopped = True
     block.is_loading = False
-    block._is_error = False
+    block.is_error = False
     block.status.is_kept_for_picture = False
     block.view.is_zoom_ui.return_value = False
     block.navigation.is_list_window_shown = False
@@ -196,7 +197,7 @@ def test_stopped_overlay_uses_hide_timer(mocker):
 
 
 def test_stop_playback_destroys_driver(mocker):
-    block = mocker.Mock()
+    block = mocker.Mock(is_closing=False)
     block.video_params = Video(uri="http://example.com/a.mp4")
 
     VideoBlock.stop_playback(block)
@@ -208,7 +209,7 @@ def test_stop_playback_destroys_driver(mocker):
 
 
 def test_stop_playback_resets_position_and_segment_loop(mocker):
-    block = mocker.Mock()
+    block = mocker.Mock(is_closing=False)
     block.video_params = Video(
         uri="http://example.com/a.mp4",
         current_position=12345,
@@ -251,6 +252,7 @@ def test_set_video_stopped_defers_load(mocker):
     block._video_params = None
     block.has_video = False
     block.is_video_initialized = False
+    block._is_to_be_stopped = True
     video = Video(uri="http://example.com/a.mp4", is_paused=True, is_stopped=True)
 
     VideoBlock.set_video(block, video)
@@ -297,6 +299,7 @@ def test_set_video_playing_starts_load(mocker):
     block._video_params = None
     block.has_video = False
     block.is_video_initialized = False
+    block._is_to_be_stopped = False
     video = Video(uri="http://example.com/a.mp4", is_paused=False, is_stopped=False)
 
     VideoBlock.set_video(block, video)
@@ -308,9 +311,7 @@ def test_set_video_playing_starts_load(mocker):
 def test_set_pause_uninitialized_stopped_loads(mocker):
     block = mocker.Mock()
     block._is_state_change_in_progress = False
-    block.is_video_initialized = False
-    block.is_loading = False
-    block.is_error = False
+    block._phase = CellPhase.STOPPED
     block.sync.is_held = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
@@ -325,9 +326,7 @@ def test_set_pause_uninitialized_stopped_loads(mocker):
 def test_set_pause_uninitialized_pause_is_noop(mocker):
     block = mocker.Mock()
     block._is_state_change_in_progress = False
-    block.is_video_initialized = False
-    block.is_loading = False
-    block.is_error = False
+    block._phase = CellPhase.STOPPED
     block.sync.is_held = False
     block.video_params = mocker.Mock()
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
@@ -345,8 +344,7 @@ def test_switch_video_stopped_same_file_loads(mocker):
     block.video_params = mocker.Mock(uri=uri)
     block.is_video_initialized = False
     block.is_error = False
-    block.is_loading = False
-    block.has_driver = False
+    block._phase = CellPhase.STOPPED
     block._is_state_change_in_progress = False
     block.set_own_pause = partial(VideoBlock.set_own_pause, block)
 

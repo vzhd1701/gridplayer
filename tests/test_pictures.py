@@ -195,7 +195,7 @@ def cell(mocker, tmp_path):
         # a screenshot still being saved says so on the cell once it is
         wait_until(lambda: not block.screenshot._jobs)
     finally:
-        if not block._is_closing:
+        if not block.is_closing:
             block.close_silently()
         VideoBlock.cleanup(block)
         window.deleteLater()
@@ -379,7 +379,7 @@ def test_a_picture_qt_cant_read_is_an_error(cell, tmp_path):
     path.write_bytes(b"not a picture")
 
     cell.set_video(Video(uri=path))
-    wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell.is_error)
 
     assert cell.status.last_error.code == "Qt"
 
@@ -391,7 +391,7 @@ def test_a_read_that_fails_otherwise_is_an_error_too(mocker, cell, tmp_path):
     )
 
     cell.set_video(Video(uri=_picture(tmp_path / "a.png", 64, 64)))
-    wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell.is_error)
 
     assert not cell.is_video_initialized
 
@@ -528,7 +528,7 @@ def test_a_cell_that_failed_still_takes_play_pause(mocker, cell, tmp_path):
     path = tmp_path / "a.jpg"
     path.write_bytes(b"not a picture")
     cell.set_video(Video(uri=path))
-    wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell.is_error)
     set_pause = mocker.patch.object(cell, "set_pause")
     followed = []
     cell.sync_pause.connect(followed.append)
@@ -1194,7 +1194,7 @@ def test_flipping_from_a_status_holds_nothing(cell, tmp_path):
     broken.write_bytes(b"not a picture")
 
     cell.set_video(Video(uri=broken))
-    wait_until(lambda: cell._is_error)
+    wait_until(lambda: cell.is_error)
 
     cell.set_video(Video(uri=_picture(tmp_path / "b.png", 64, 64)))
 

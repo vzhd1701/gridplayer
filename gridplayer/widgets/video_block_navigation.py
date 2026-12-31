@@ -46,6 +46,7 @@ from gridplayer.utils.media_lists.list_navigator import ListNavigator, ListPlace
 from gridplayer.utils.media_lists.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
 from gridplayer.utils.url_resolve.static import ResolvedList
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_local_file,
@@ -72,6 +73,7 @@ class NavigationControl(VideoBlockPart):
             switch=self.switch_video,
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
+            stay=self._stay_on_file,
             hold_end=block.ending.hold_for_bookmarks,
             open_elsewhere=self._files_open_elsewhere,
         )
@@ -248,6 +250,20 @@ class NavigationControl(VideoBlockPart):
         self._folder_navigator.cancel()
         self._block.recovery.stop_skip()
 
+    def steps_changed(self) -> None:
+        """What the cell goes by to its next video was changed: a step still
+        on its way is not taken. A cell with nothing to play till it takes
+        one, its file deleted or gone, goes on by what is set now."""
+
+        is_deleted = self._is_going_on_from_deleted()
+
+        self.cancel_steps()
+
+        if is_deleted:
+            self.go_on_from_deleted()
+        elif self.is_waiting_for_list_read and self._block.phase is CellPhase.WAITING:
+            self._block.opening.start()
+
     def link_was_a_list(self, resolved: ResolvedList) -> None:
         """The link leads to a list of videos rather than to one: the cell
         plays the list from its first video, and an item of a list that is
@@ -300,8 +316,7 @@ class NavigationControl(VideoBlockPart):
         out to be: a link to a stream rather than a list, or a folder with
         one video in it."""
 
-        # its own link, nothing opened of it yet
-        if uri == self._block.video_params.uri and self._is_paused():
+        if self._is_waiting_under(uri):
             self._block.opening.start()
             return
 
@@ -313,8 +328,21 @@ class NavigationControl(VideoBlockPart):
 
         self.take_list(list_id, index)
 
+        # several files added in one cell wait under the first of them
+        if self.held_item is not None and self._is_waiting_under(self.held_item.uri):
+            self._block.opening.start()
+            return
+
         with self._by_itself():
             self.play_list_item(index)
+
+    def _is_waiting_under(self, uri: Path | str) -> bool:
+        """What the cell is on already, with nothing opened of it yet."""
+
+        return (
+            uri == self._block.video_params.uri
+            and self._block.phase is CellPhase.WAITING
+        )
 
     @contextlib.contextmanager
     def _by_itself(self) -> Generator[None]:
@@ -330,9 +358,13 @@ class NavigationControl(VideoBlockPart):
 
         return self._block.video_params.playback_state == VideoInitialState.PAUSED
 
-    def _take_play(self) -> None:
+    def _take_play(self, is_from_deleted: bool) -> None:
         """What is put in the cell plays, but where it goes there by itself, or
-        its list goes on past an item that failed, as it is to be paused."""
+        its list goes on past an item that failed, as it is to be paused; and
+        in place of a file deleted, what was asked since it let go of it."""
+
+        if is_from_deleted and self._block.is_told_since_let_go:
+            return
 
         is_by_itself = self._is_by_itself or self._block.recovery.is_skipping
 
@@ -350,8 +382,6 @@ class NavigationControl(VideoBlockPart):
 
         params = self._block.video_params
 
-        self.cancel_steps()
-
         params.list_id = list_id
         params.list_index = index
         params.title = None
@@ -367,10 +397,10 @@ class NavigationControl(VideoBlockPart):
         # An item that is not the video yet is put in its place next: its
         # place is told then. Looked for now, the video would be looked for
         # all along the list, which a channel list makes a long look.
-        if item is not None and file_key(item.uri) != file_key(params.uri):
-            return
+        if item is None or file_key(item.uri) == file_key(params.uri):
+            self._show_list_state()
 
-        self._show_list_state()
+        self.steps_changed()
 
     def play_list_item(self, index: int | None) -> None:
         """Put an item of the cell's list in the cell, by its place on it."""
@@ -462,8 +492,6 @@ class NavigationControl(VideoBlockPart):
         # and the shapes it said to show it in, as the cell's own
         self._keep_list_shape(params)
 
-        self.cancel_steps()
-
         params.title = None if item is None else item.title
         params.list_id = None
         params.list_index = None
@@ -474,6 +502,8 @@ class NavigationControl(VideoBlockPart):
             params.http_headers = item.http_headers
 
         self._show_list_state()
+
+        self.steps_changed()
 
     def _keep_list_shape(self, params: Video) -> None:
         """The aspect ratio and the crop shape the list says, where none is
@@ -712,14 +742,14 @@ class NavigationControl(VideoBlockPart):
         if is_dir_recursive == params.is_dir_recursive:
             return
 
-        self.cancel_steps()
-
         params.is_dir_recursive = is_dir_recursive
 
         if is_dir_recursive and params.is_local_file:
             params.dir_root = Path(params.uri).parent
         else:
             params.dir_root = None
+
+        self.steps_changed()
 
     def set_folder_kinds(self, kinds: FolderKinds) -> None:
         """Which files of the folder next, previous and random files are.
@@ -755,6 +785,18 @@ class NavigationControl(VideoBlockPart):
 
     def _tell_once_loaded(self, notice: str) -> None:
         self._notice_once_loaded = notice
+
+    def _stay_on_file(self, why: str) -> None:
+        """No other file to go to. One deleted, and there again since, is
+        opened, nothing else being on its way to the cell."""
+
+        if self._is_going_on_from_deleted() and self._block.phase is CellPhase.WAITING:
+            self._tell_once_loaded(why)
+            self._block.opening.start()
+        else:
+            self._block.info_change.emit(why)
+
+        self._deleted_key = None
 
     def _files_open_elsewhere(self) -> list[Path]:
         return [
@@ -818,6 +860,8 @@ class NavigationControl(VideoBlockPart):
 
         self._block.bookmarker.close_manager()
 
+        is_from_deleted = self._is_going_on_from_deleted()
+
         self.cancel_steps()
 
         self._block.loop.reset()
@@ -830,7 +874,7 @@ class NavigationControl(VideoBlockPart):
         self._block.video_params.subtitle_delay_ms = 0
         # its bookmarks, if it has any, come with the file: see bookmarks
         self._block.video_params.uri = new_video
-        self._take_play()
+        self._take_play(is_from_deleted)
         self._block.forget_title()
 
         self._block.set_video(self._block.video_params)

@@ -420,7 +420,7 @@ def _block_showing_overlays(mocker, is_picture_pending):
         show=OverlayShow.ALWAYS, timeout_s=1, is_border=False
     )
     block.is_loading = False
-    block._is_error = False
+    block.is_error = False
     block.isVisible.return_value = True
     # nothing held from before: see VideoStatus.hold_picture
     block.video_status.is_holding = False

@@ -1,6 +1,7 @@
 """Files, folders and lists added or dropped, put into cells the way the
 playlist says or the viewer picks."""
 
+import functools
 import threading
 import time
 from pathlib import Path
@@ -455,6 +456,69 @@ class TestACellWaitingForItsList:
 
         assert video.uri == tmp_path / "Shows" / "1.mkv"
         assert video.read_as_list is None
+
+    @pytest.fixture
+    def held_reads(self, mocker):
+        """What there was to read, each read only as the test says."""
+
+        held = []
+        mocker.patch.object(
+            add_videos._CellReader,
+            "read",
+            lambda reader, cells, *how: held.extend(
+                functools.partial(reader._read_one, *cell, *how) for cell in cells
+            ),
+        )
+
+        return held
+
+    def test_stopped_and_played_again_as_it_waited_it_is_read_again(
+        self, manager, grid, tmp_path, held_reads
+    ):
+        """The first reading, over at last, is not to end the one that came
+        after it."""
+
+        touch(tmp_path / "Shows", "1.mkv")
+        video = Video(uri=str(tmp_path / "Shows"), read_as_list=True)
+        grid.take([video])
+
+        manager.read_for_cell(video)
+        manager._ctx.lists.stop_waiting(video.id)
+        manager.read_for_cell(video)
+        first, second = held_reads
+
+        first()
+
+        assert manager._ctx.lists.is_waiting(video.id)
+
+        second()
+
+        assert video.uri == tmp_path / "Shows" / "1.mkv"
+        assert not manager._ctx.lists.is_waiting(video.id)
+        assert manager.cells_reading == 0
+
+    def test_stopped_just_as_it_was_read_nothing_is_put_in_it(
+        self, manager, grid, tmp_path, mocker
+    ):
+        """Played again, it is read again."""
+
+        touch(tmp_path / "Shows", "1.mkv")
+        video = Video(uri=str(tmp_path / "Shows"), read_as_list=True)
+        grid.take([video])
+        expand = add_videos.expand_inputs
+
+        def _expand(*args, **kwargs):
+            expanded = expand(*args, **kwargs)
+            manager._ctx.lists.stop_waiting(video.id)
+            return expanded
+
+        mocker.patch.object(add_videos, "expand_inputs", side_effect=_expand)
+
+        manager.read_for_cell(video)
+        _wait_for_reading(manager)
+
+        assert str(video.uri) == str(tmp_path / "Shows")
+        assert video.read_as_list
 
     def test_one_turned_away_by_a_full_grid_is_not_read(
         self, manager, grid, tmp_path, mocker

@@ -731,7 +731,7 @@ class TestHeldAtTheEnd:
         )
         assert seen["is_paused"]
         assert block.video_params.uri == tmp_path / "movie.mkv"
-        assert not block._is_closing
+        assert not block.is_closing
 
     def test_closing_it_does_not_make_up_for_the_end(self, block, tmp_path):
         (tmp_path / "other.mkv").touch()

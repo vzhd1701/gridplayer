@@ -30,6 +30,7 @@ from gridplayer.models.stream import (
 )
 from gridplayer.utils.errors.video_errors import ProxyFailure
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block_guards import (
     VideoBlockPart,
     only_initialized,
@@ -62,11 +63,12 @@ class StreamControl(VideoBlockPart):
         self._reload_timer = QTimer(block)
         self._reload_timer.timeout.connect(block.reload)
 
-    def stop_adapting(self) -> None:
-        """Fit the stream to the pane no more: it is about to be loaded
-        afresh, or let go of."""
+    def phase_entered(self, phase: CellPhase) -> None:
+        """Loaded afresh, or let go of, the stream is fitted to the pane as it
+        loads. A pane resized since then is seen to once it is up."""
 
-        self._adapt_timer.stop()
+        if phase is not CellPhase.READY:
+            self._adapt_timer.stop()
 
     @property
     def is_adaptive(self) -> bool:
@@ -74,9 +76,6 @@ class StreamControl(VideoBlockPart):
         is."""
 
         return self._block.load.stream.is_adaptive
-
-    def cleaning_up(self) -> None:
-        self.stop_adapting()
 
     def stop_auto_reload(self) -> None:
         """Not opened again by itself any more, until a live stream loads: see
@@ -325,10 +324,6 @@ class StreamControl(VideoBlockPart):
             self._block.audio.apply_wanted_track()
             return
 
-        # the pane is about to be reloaded anyway, and on a ladder that no
-        # longer holds the rung the timer was comparing against
-        self._adapt_timer.stop()
-
         self._open_again(self._block.video_params.stream_quality)
 
     @while_loading
@@ -350,10 +345,6 @@ class StreamControl(VideoBlockPart):
     def _open_again(self, quality: str) -> None:
         """The stream of the link already resolved, in a player started
         afresh."""
-
-        # nothing counted down to is to come over it
-        self._block.recovery.stop_retry_countdown()
-        self._block.recovery.stop_skip()
 
         self._block.reset(is_link_kept=True)
         self.load_quality(quality)
@@ -530,18 +521,17 @@ class StreamControl(VideoBlockPart):
         if self._block.video_params.stream_quality != STREAM_QUALITY_AUTO:
             return
 
-        if self._block.is_error or not self._block.has_driver:
-            # a video that is already failing has the retry timer looking
-            # after it, and reloading underneath that would only confuse it;
-            # one stopped is fitted to the pane as it is played
-            return
-
-        # nor over a load still under way
+        # not over a load still under way
         if (
-            self._block.is_state_change_in_progress
-            or not self._block.is_video_initialized
+            self._block.phase is CellPhase.LOADING
+            or self._block.is_state_change_in_progress
         ):
             self._adapt_timer.start(self._adapt_delay_ms)
+            return
+
+        # any other is fitted to the pane as it loads: one stopped, or one that
+        # failed, which the count to its reload looks after
+        if self._block.phase is not CellPhase.READY:
             return
 
         quality, _ = self.ladder.fit_to_height(self._pane_height_px)

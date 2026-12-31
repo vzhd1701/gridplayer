@@ -857,7 +857,7 @@ class TestOnTheCell:
         block.status.show_error_details()
 
         assert block.video_params.uri == files[0]
-        assert not block._is_error
+        assert not block.is_error
         assert not block.recovery.is_skip_counting
 
     def test_next_goes_the_way_the_list_goes_by_itself(
@@ -885,7 +885,7 @@ class TestOnTheCell:
 
         block.stop_playback()
 
-        assert not block._is_error
+        assert not block.is_error
         assert block.overlay.mode is OverlayMode.STOPPED
 
     def test_not_named_by_how_far_it_loaded(self, make_cell, tmp_path):
