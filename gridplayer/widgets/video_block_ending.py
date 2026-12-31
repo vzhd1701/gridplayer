@@ -152,7 +152,7 @@ class EndingControl(VideoBlockPart):
 
     def pause_at_start(self) -> None:
         self._block.seek.to_loop_start()
-        self._block.set_pause(True)
+        self._block.set_pause(True, is_viewers=False)
 
     def hold_for_bookmarks(self) -> bool:
         """Pause at the start in place of an end action that would take the

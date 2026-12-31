@@ -115,7 +115,7 @@ def test_loop_end_pause_at_start(mocker):
     EndingControl(block).reach()
 
     block.seek.to_loop_start.assert_called_once_with()
-    block.set_pause.assert_called_once_with(True)
+    block.set_pause.assert_called_once_with(True, is_viewers=False)
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 
@@ -127,7 +127,7 @@ def test_pause_at_start_seeks_and_pauses(mocker):
     EndingControl(block).pause_at_start()
 
     block.seek.to_loop_start.assert_called_once_with()
-    block.set_pause.assert_called_once_with(True)
+    block.set_pause.assert_called_once_with(True, is_viewers=False)
     block.stop_playback.assert_not_called()
     block._destroy_video_driver.assert_not_called()
 

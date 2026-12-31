@@ -3,6 +3,7 @@ of the folders under the one it started in."""
 
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PyQt6.QtWidgets import QApplication
@@ -16,6 +17,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
+from gridplayer.player.managers.video_blocks import VideoBlocks, VideoBlocksManager
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
@@ -274,6 +276,125 @@ class TestWhileTheTreeIsLookedThrough:
         held_scans.finish()
 
         assert _uri(block) == tree / "a.mp4"
+
+    @pytest.mark.parametrize("is_end", [False, True])
+    @pytest.mark.parametrize(
+        ("asked", "is_paused"),
+        [([True], True), ([True, False], False), ([False, True], True)],
+        ids=["paused", "paused and played", "played and paused"],
+    )
+    def test_what_was_asked_meanwhile_is_said_of_the_next_one(
+        self, make_block, tree, held_scans, is_end, asked, is_paused
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.set_pause(False)
+        block.navigation.next(is_end=is_end)
+
+        for paused in asked:
+            block.set_pause(paused)
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert block.is_video_initialized
+        assert block.video_params.is_paused == is_paused
+
+    def test_paused_and_next_asked_for_again_the_next_one_plays(
+        self, make_block, tree, held_scans
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.navigation.next()
+        block.set_pause(True)
+
+        block.navigation.next()
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert not block.video_params.is_paused
+
+    def test_paused_meanwhile_the_one_after_the_next_plays(
+        self, make_block, tree, held_scans
+    ):
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.navigation.next()
+        block.set_pause(True)
+        held_scans.finish()
+
+        block.navigation.next()
+
+        assert _uri(block) == tree / "s1" / "c.mp4"
+        assert not block.video_params.is_paused
+
+    def test_held_for_the_others_meanwhile_the_next_one_plays(
+        self, make_block, tree, held_scans
+    ):
+        """Paused by the sync, not by the viewer."""
+
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.set_pause(False)
+        block.navigation.next()
+
+        block.set_own_pause(True)
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert not block.video_params.is_paused
+
+    @pytest.mark.parametrize(
+        "pause",
+        [
+            pytest.param(lambda block: block.ending.pause_at_start(), id="end"),
+            pytest.param(lambda block: block.still._end(), id="picture's end"),
+        ],
+    )
+    def test_paused_by_the_app_meanwhile_the_next_one_plays(
+        self, make_block, tree, held_scans, pause
+    ):
+        block = make_block(
+            tree / "a.mp4", is_dir_recursive=True, end_action=VideoEndAction.PAUSE
+        )
+        block.navigation.next()
+
+        pause(block)
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert not block.video_params.is_paused
+
+    def test_paused_just_as_it_came_to_its_end_again_the_next_one_is_paused(
+        self, make_block, tree, held_scans
+    ):
+        """The player says it wrapped around before the pause has landed."""
+
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.set_pause(False)
+        block.ending.wrapped()
+
+        block.set_pause(True)
+        block.ending.wrapped()
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert block.video_params.is_paused
+
+    @pytest.mark.parametrize("is_playing", [True, False])
+    def test_minimized_meanwhile_the_next_one_is_paused_where_this_one_played(
+        self, make_block, tree, held_scans, is_playing
+    ):
+        """It plays again as the window is back; one paused would not."""
+
+        block = make_block(tree / "a.mp4", is_dir_recursive=True)
+        block.set_pause(not is_playing)
+        blocks = VideoBlocks()
+        blocks.append(block)
+        block.navigation.next()
+
+        VideoBlocksManager.pause_for_a_while(
+            SimpleNamespace(_ctx=SimpleNamespace(video_blocks=blocks))
+        )
+        held_scans.finish()
+
+        assert _uri(block) == tree / "b.mp4"
+        assert block.video_params.is_paused == is_playing
 
     @pytest.fixture
     def deleted(self, make_block, tree, held_scans):

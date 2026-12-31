@@ -490,6 +490,39 @@ class TestPortalAnswersLater:
         assert cell.is_stopped == (ask == "stop")
         assert cell.video_params.is_paused
 
+    def test_stopped_meanwhile_and_all_paused_the_next_one_is_stopped(
+        self, make_cell, manager, folder, waiting, asked
+    ):
+        """A pause leaves a stopped one stopped."""
+
+        cell = make_cell(folder / "b.mp4")
+        manager.cmd_delete_active_file()
+        path, done = waiting[0]
+
+        cell.stop_playback()
+        cell.set_pause(True)
+        path.unlink()
+        done(True)
+
+        assert _uri(cell) == folder / "c.mp4"
+        assert cell.is_stopped
+
+    def test_paused_and_its_when_finished_changed_meanwhile_it_is_still_paused(
+        self, make_cell, manager, folder, waiting, asked
+    ):
+        cell = make_cell(folder / "b.mp4")
+        cell.set_pause(False)
+        manager.cmd_delete_active_file()
+        path, done = waiting[0]
+
+        cell.set_pause(True)
+        cell.ending.set_action(VideoEndAction.LOOP_FILE)
+        path.unlink()
+        done(True)
+
+        assert _uri(cell) == folder / "c.mp4"
+        assert cell.video_params.is_paused
+
     def test_paused_as_its_next_one_is_looked_for_it_is_opened_paused(
         self, make_cell, manager, folder, trash, asked, mocker
     ):
@@ -706,6 +739,31 @@ class TestOnAList:
         manager.cmd_delete_active_file()
 
         _closes(cell, mocker).assert_called_once_with(can_reopen=False)
+
+    @pytest.mark.parametrize("ask", ["pause", "stop"])
+    def test_paused_or_stopped_and_picked_to_play_meanwhile_the_next_one_plays(
+        self, make_cell, manager, folder, on_list, asked, mocker, ask
+    ):
+        """Picked in the List window, as its file is still being deleted."""
+
+        answers = []
+        mocker.patch.object(
+            delete_file, "move_to_trash", side_effect=lambda *how: answers.append(how)
+        )
+        cell = self._cell(make_cell, folder, on_list, 1)
+        manager.cmd_delete_active_file()
+        ((path, done),) = answers
+
+        if ask == "pause":
+            cell.set_pause(True)
+        else:
+            cell.stop_playback()
+        cell.navigation.play_list_item(1)
+        path.unlink()
+        done(True)
+
+        assert _uri(cell) == folder / "c.mp4"
+        assert not cell.video_params.is_paused
 
     def test_taken_off_every_list(
         self, make_cell, manager, context, folder, on_list, trash, asked

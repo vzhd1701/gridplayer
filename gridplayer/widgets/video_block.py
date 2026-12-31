@@ -214,9 +214,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._is_active = False
         # the file it let go of for it to be deleted, till that is done
         self._let_go_uri: Path | str | None = None
-        # and whether it was told to play, pause or stop since; None for one
-        # that let go of none
-        self._is_told_since_let_go: bool | None = None
         # once closing, whether Reopen Closed Video can open it again
         self.can_reopen = True
         self._drop_indicator = DropIndicator.NONE
@@ -562,7 +559,7 @@ class VideoBlock(QWidget, VideoBlockParts):
         not opened again, by Play All or a reload, before take_file_back()."""
 
         self._let_go_uri = self.video_params.uri
-        self._is_told_since_let_go = False
+        self.navigation.forget_asked()
 
         # its link, for a .strm file: found now, it would be opened
         self.opening.stop_resolving()
@@ -584,13 +581,6 @@ class VideoBlock(QWidget, VideoBlockParts):
         self._let_go_uri = None
 
         return is_on_it
-
-    @property
-    def is_told_since_let_go(self) -> bool:
-        """Told to play, pause or stop since it let go of its file: said of
-        the video to come in its place too."""
-
-        return self._is_told_since_let_go is True
 
     @property
     def is_file_let_go(self) -> bool:
@@ -1392,6 +1382,7 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.enter(CellPhase.STOPPED)
 
         self._set_playback_state(VideoInitialState.STOPPED)
+        self.navigation.note_asked(VideoInitialState.STOPPED)
 
         # gone before the cell is painted as its player is let go
         self.video_status.hide()
@@ -1401,9 +1392,6 @@ class VideoBlock(QWidget, VideoBlockParts):
     def _set_playback_state(self, state: VideoInitialState) -> None:
         if not self.has_video:
             return
-
-        if self._is_told_since_let_go is not None:
-            self._is_told_since_let_go = True
 
         if self.video_params.playback_state == state:
             # VLC's status may already match the model (the initial PLAYING
@@ -1629,10 +1617,6 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.video_params = video_params
         self.load = VideoLoad()
-
-        # but the same one, given to it again as its file is being deleted
-        if not self.is_file_let_go:
-            self._is_told_since_let_go = None
 
         # its picture's mark, for one changed
         self.marks.sync()
@@ -1920,7 +1904,15 @@ class VideoBlock(QWidget, VideoBlockParts):
         if not is_silent:
             self.info_change.emit(f"Speed: {rate}")
 
-    def set_pause(self, paused: bool) -> None:
+    def set_pause(self, paused: bool, is_viewers: bool = True) -> None:
+        """Play or pause, said of the next video too if it is on its way; not
+        where the viewer did not ask for it, the video come to its end."""
+
+        if is_viewers:
+            self.navigation.note_asked(
+                VideoInitialState.PAUSED if paused else VideoInitialState.PLAYING
+            )
+
         # held out of the time it follows, it plays once back in it
         if self.sync.is_held:
             self.sync.note_pause(paused)

@@ -215,7 +215,7 @@ class StillControl(VideoBlockPart):
 
         # nothing to go back to the start of: only the pause
         if end_action == VideoEndAction.PAUSE:
-            block.set_pause(True)
+            block.set_pause(True, is_viewers=False)
             return
 
         # a still looped would only stay: on to the next file

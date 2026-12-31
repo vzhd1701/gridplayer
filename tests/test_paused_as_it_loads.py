@@ -12,6 +12,7 @@ from gridplayer.params.static import (
     VideoEndAction,
     VideoInitialState,
 )
+from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
 from gridplayer.utils.url_resolve.static import ResolvedList, ResolvedVideo
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets.cell_phase import CellPhase
@@ -471,6 +472,36 @@ def test_a_stopped_one_played_takes_what_is_asked_as_its_list_is_read(make_cell,
 
     assert block.phase is CellPhase.READY
     assert block.video_params.is_paused == asked[-1]
+
+
+@pytest.mark.parametrize("asked", [[True], [True, False]])
+@pytest.mark.parametrize("is_failed", [False, True])
+def test_led_back_to_its_own_file_it_does_what_was_asked_meanwhile(
+    make_cell, tmp_path, mocker, asked, is_failed
+):
+    """Previous, with none played before, starts the one there over."""
+
+    held = []
+    mocker.patch.object(FolderIndex, "_start_scan", lambda _self, key: held.append(key))
+    (file,) = touch(tmp_path, "a.mp4")
+    cell = make_cell(
+        file,
+        frame=_SlowFrame,
+        is_dir_recursive=True,
+        end_action=VideoEndAction.SHUFFLE_FILE,
+    )
+    if is_failed:
+        cell.error()
+    cell.navigation.previous()
+    (key,) = held
+
+    for paused in asked:
+        cell.set_pause(paused)
+    index = folder_index()
+    index._on_scanned("", index._scan(key), None)
+
+    assert cell.phase is CellPhase.LOADING
+    assert cell.video_params.is_paused == asked[-1]
 
 
 def _look_up_slowly(mocker):

@@ -261,7 +261,7 @@ window_state.closing
     1. player.stop_managers
 
 window_state.pause_on_minimize
-    1. video_blocks.cmd_all_pause
+    1. video_blocks.pause_for_a_while
 ```
 
 ## Video blocks

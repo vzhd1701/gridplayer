@@ -310,6 +310,14 @@ class VideoBlocksManager(ManagerBase):
     def cmd_all_pause(self) -> None:
         self.set_pause.emit(True)
 
+    def pause_for_a_while(self) -> None:
+        """All paused, those that played to play again after. Said of the next
+        video on its way only where this one played: nothing would play it
+        again otherwise."""
+
+        for vb in self._ctx.video_blocks:
+            vb.set_pause(True, is_viewers=vb.is_meant_to_play)
+
     def set_video_decoding_stopped(self, is_stopped: bool) -> None:
         """The pictures off while the player is in the tray, and back on."""
 

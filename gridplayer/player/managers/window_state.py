@@ -48,7 +48,7 @@ class WindowStateManager(ManagerBase):
 
     connections = (
         ("video_blocks.videos_reloaded", "take_new_cells"),
-        ("pause_on_minimize", "video_blocks.cmd_all_pause"),
+        ("pause_on_minimize", "video_blocks.pause_for_a_while"),
         ("away_changed", "screensaver.set_away"),
         ("away_changed", "video_blocks.update_on_show"),
         # every manager's stop, the playlist closed and the window gone

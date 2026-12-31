@@ -4,7 +4,7 @@ the moment is out of it, and playing on once it is back in it."""
 
 from functools import partial
 from types import SimpleNamespace
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 import pytest
 from PyQt6.QtCore import QObject
@@ -15,6 +15,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.time_txt import offset_txt
 from gridplayer.widgets.cell_phase import CellPhase
 from gridplayer.widgets.video_block import VideoBlock
+from gridplayer.widgets.video_block_navigation import NavigationControl
 from gridplayer.widgets.video_block_sync import (
     CATCH_UP_GUESS_MAX_MS,
     CATCH_UP_TRIES,
@@ -78,6 +79,8 @@ class Cell(QObject):
         self.going_to = None
         # a play or pause sent and not yet reported: what it will be
         self.pause_on_its_way = None
+        # told of what the viewer asks for
+        self.navigation = Mock(spec=NavigationControl)
         self.sync = SyncControl(self)
 
     @property
