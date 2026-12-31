@@ -305,6 +305,10 @@ jobs:
           scripts/macos/make_libmpv.sh "$(uname -m)" "$PWD/build"
           echo "GP_LIBMPV_PATH=$PWD/build/libmpv-$(uname -m)/libmpv.2.dylib" >> "$GITHUB_ENV"
 
+      - name: Keep dumps of crashes
+        if: runner.os == 'Windows'
+        run: scripts/windows/ci_crash_dumps.sh
+
       # on trial, three failures are enough to say it's not there yet
       - name: Run the real app
         run: >-
@@ -319,4 +323,5 @@ jobs:
           name: real-app-runs-${{ matrix.os }}-${{ matrix.part }}
           path: |
             build/real-app
+            build/crash-dumps
             !build/real-app/**/home
