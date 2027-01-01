@@ -238,14 +238,17 @@ class NavigationControl(VideoBlockPart):
         return self._block.ending.hold_for_questions()
 
     @property
-    def _is_next_on_its_way(self) -> bool:
+    def is_next_on_its_way(self) -> bool:
+        """Its folders being looked through for it, or the file before it being
+        deleted."""
+
         return self._folder_navigator.is_waiting or self._block.is_file_let_go
 
     def note_asked(self, state: VideoInitialState) -> None:
         """The viewer asked for the video to play, or be paused or stopped:
         said of the next one too, if it is on its way."""
 
-        if not self._is_next_on_its_way:
+        if not self.is_next_on_its_way:
             return
 
         # a pause leaves a stopped one stopped
@@ -318,6 +321,11 @@ class NavigationControl(VideoBlockPart):
         if not self._block.is_file_let_go:
             self.forget_asked()
         self._block.recovery.stop_skip()
+
+    def cancel_time_step(self) -> None:
+        """Take no step for the play time still on its way: it was changed."""
+
+        self._folder_navigator.cancel(StepBy.TIME)
 
     def steps_changed(self) -> None:
         """What the cell goes by to its next video was changed: a step still
@@ -484,6 +492,10 @@ class NavigationControl(VideoBlockPart):
 
         # none to play, every one around gone
         if index is None or not 0 <= index < len(media_list.items):
+            # its time up, the one playing plays on
+            if by is StepBy.TIME:
+                return
+
             if self._close_if_deleted():
                 return
 
@@ -885,6 +897,9 @@ class NavigationControl(VideoBlockPart):
     def switch_video(self, new_video: Path | None, by: StepBy = StepBy.VIEWER) -> None:
         # If single file in the dir and was removed, highly unlikely but still
         if new_video is None:
+            if by is StepBy.TIME:
+                return
+
             if self._close_if_deleted():
                 return
 

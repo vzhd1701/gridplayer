@@ -84,6 +84,7 @@ class RotationControl(VideoBlockPart):
 
         self._block.video_params.play_time_sec = seconds
 
+        self._block.navigation.cancel_time_step()
         self._countdown.put(None)
 
         if self._block.is_video_initialized:
@@ -106,10 +107,10 @@ class RotationControl(VideoBlockPart):
         return self._block.video_params.play_time_sec not in PLAY_TIMES_SEC
 
     def hold_step(self) -> bool:
-        """Whether the video is to stay for now, something open about it: tried
-        again in a moment."""
+        """Whether the video is to stay for now, something open about it or a
+        loop set as its folders were looked through: tried again in a moment."""
 
-        if not self._block.ending.is_to_stay:
+        if not (self._block.ending.is_to_stay or self._is_looped):
             return False
 
         self._countdown.put(_TRY_AGAIN_MS)
@@ -178,9 +179,15 @@ class RotationControl(VideoBlockPart):
         if not block.is_video_initialized or block.is_paused:
             return False
 
-        # a loop set is for the video to stay in
-        params = block.video_params
-        return params.loop_start is None and params.loop_end is None
+        return not self._is_looped
+
+    @property
+    def _is_looped(self) -> bool:
+        """A loop set is for the video to stay in."""
+
+        params = self._block.video_params
+
+        return params.loop_start is not None or params.loop_end is not None
 
     def _time_out(self) -> None:
         # another turn, for a step that comes to nothing; another video
@@ -188,8 +195,14 @@ class RotationControl(VideoBlockPart):
         self._countdown.put(self._full_ms)
         self._follow()
 
-        # the only one there is: what its list does at its end is not for it
-        if not self._block.navigation.has_others or self.hold_step():
+        navigation = self._block.navigation
+
+        # the only one there is: what its list does at its end is not for it;
+        # or the viewer's own step is still being taken
+        if not navigation.has_others or navigation.is_next_on_its_way:
+            return
+
+        if self.hold_step():
             return
 
         self._block.ending.go_on(StepBy.TIME)
