@@ -1,7 +1,7 @@
 """The Video Parameters window's Playback tab: the speed goes to the videos
 picked, a slider's moves one change to undo; a chapter chosen and stepped
 to is played; the loop's times typed, Set to Now and the chapter as the
-loop; a list's and a live stream's own rows, Source (a list to make) and
+loop; a play time, a list's and a live stream's own rows, Source (a list to make) and
 Network Stream for the stream; the card's reset puts a new video's back;
 Play/Pause; a percent and a time gone to, a jump by the long seek step, the
 next file of the folder, and a list made of it."""
@@ -138,6 +138,15 @@ def _a_lists_rows(d, window, listed):
         "its place",
         lambda: page.list_place.text() == "1/3",
         lambda: page.list_place.text(),
+    )
+    d.check("played whole", page.play_time_box.currentText() == "Whole video")
+    choose(d, page.play_time_box, 300)
+    d.check_soon(
+        "its play time, counting",
+        lambda: (
+            listed.video_params.play_time_sec == 300
+            and listed.rotation.left_ms is not None
+        ),
     )
     choose(d, page.list_end_box, ListEndAction.STOP)
     d.check_soon(

@@ -7,8 +7,8 @@ bookmark, and the bookmarks added and managed; each one's offset where
 seeks are synced by the time; done at once, for each video picked.
 Speed: with a slider for each video. Loop: the stretch played over and
 over, its ends as times, the chapter playing as one, and a random start
-for each pass. Source: what a video does once finished, the file before or
-after in its folder or list and the subfolders, and a list's place, end and
+for each pass. Source: what a video does once finished, how long each is played
+before the next, the file before or after in its folder or list and the subfolders, and a list's place, end and
 failures. Network Stream: what comes over the network, its quality, what to
 do on an error and a live one's reloads.
 
@@ -51,12 +51,13 @@ from gridplayer.dialogs.video_parameters_controls import (
     time_box_width,
 )
 from gridplayer.dialogs.video_parameters_each import EachRows, EachVideo
-from gridplayer.dialogs.video_parameters_view import ChoiceBox
+from gridplayer.dialogs.video_parameters_view import SEPARATOR, ChoiceBox
 from gridplayer.params.settings_fields.choices import (
     end_actions,
     list_end_actions,
     list_fail_actions,
     network_retry_modes,
+    play_times_in_window,
 )
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
@@ -92,6 +93,8 @@ SPEED_STEP = 5
 TIME_SHARES = 1000
 # the bars of the videos' own, by the arrow keys: a second
 TIME_STEP = 1000
+# the last of the Play for choices: any other time, asked for
+OTHER_TIME = "other"
 # the Offset row's steps, in ms, either way; a frame's between them
 OFFSET_STEPS = (1000, 100)
 
@@ -116,6 +119,9 @@ class PlaybackPicked:
     # live, or one with others to go on to; the choices any of them has
     end_action: list[VideoEndAction] = field(default_factory=list)
     end_choices: list[VideoEndAction] = field(default_factory=list)
+    # for each with others to go on to, of its folder or list: how long each
+    # plays before the next, in seconds, 0 for the whole video
+    play_time: list[int] = field(default_factory=list)
     # for each local file not on a list, which goes through its folder
     recursive: list[bool] = field(default_factory=list)
     # one video picked: its chapters, (index, name), and the one playing;
@@ -261,8 +267,9 @@ class PlaybackPage(CardsPage):
     #   offset_step: ms, either way; offset_frame_step: -1 or 1; offset_set: ms;
     #   loop_start, loop_end: ms,
     #   or None for the video's end; loop_start_now, loop_end_now: None;
-    #   list_fail_wait_sec, network_retry_times, auto_reload_timer_min: a
-    #   number; quality: a choice's key
+    #   ask_play_time: None;
+    #   play_time_sec, list_fail_wait_sec, network_retry_times,
+    #   auto_reload_timer_min: a number; quality: a choice's key
     playback_set = pyqtSignal(str, object)
 
     def __init__(self, each: EachRows, parent: QWidget | None = None) -> None:
@@ -731,7 +738,7 @@ class PlaybackPage(CardsPage):
         return card_widget
 
     def _source_card(self) -> Card:
-        """What comes once finished; the file before or after in its folder
+        """What comes once finished, and how long till then; the file before or after in its folder
         or list, and the subfolders; a list's place, its end and its
         failures."""
 
@@ -752,7 +759,20 @@ class PlaybackPage(CardsPage):
         )
         self.end_label = self._row(card, 0, self.end_box)
 
-        self._file_row(card, 1)
+        self.play_time_box = ChoiceBox(
+            #: how long each video plays before the next one: "Play for 1 minute"
+            translate("Video Parameters", "Play for"),
+            card_widget,
+        )
+        self.play_time_box.setToolTip(
+            translate(
+                "Video Parameters", "How long each video plays before the next one"
+            )
+        )
+        self.play_time_box.chosen.connect(self._take_play_time)
+        self.play_time_label = self._row(card, 1, self.play_time_box)
+
+        self._file_row(card, 2)
         self.recursive_check = CheckBox(
             translate("Video Parameters", "Include subfolders"), card_widget
         )
@@ -766,7 +786,7 @@ class PlaybackPage(CardsPage):
                 "is_dir_recursive", take_check(self.recursive_check)
             )
         )
-        card.addWidget(self.recursive_check, 2, 1, 1, 3)
+        card.addWidget(self.recursive_check, 3, 1, 1, 3)
 
         self.list_place = QLabel(card_widget)
         self.open_list_button = self._button(
@@ -794,9 +814,9 @@ class PlaybackPage(CardsPage):
         place.addWidget(self.make_list_button)
         place.addStretch(1)
         self.list_label = self._label(
-            card, 3, translate("Video Parameters", "List"), self.open_list_button
+            card, 4, translate("Video Parameters", "List"), self.open_list_button
         )
-        card.addLayout(place, 3, 1, 1, 3)
+        card.addLayout(place, 4, 1, 1, 3)
 
         self.list_end_box = ChoiceBox(
             translate("Video Parameters", "At the end"), card_widget
@@ -805,7 +825,7 @@ class PlaybackPage(CardsPage):
         self.list_end_box.chosen.connect(
             lambda action: self.playback_set.emit("list_end_action", action)
         )
-        self.list_end_label = self._row(card, 4, self.list_end_box)
+        self.list_end_label = self._row(card, 5, self.list_end_box)
 
         self.list_fail_box = ChoiceBox(
             translate("Video Parameters", "If one fails"), card_widget
@@ -836,11 +856,17 @@ class PlaybackPage(CardsPage):
         fail.addWidget(self.fail_wait_box)
         fail.addStretch(1)
         self.list_fail_label = self._label(
-            card, 5, self.list_fail_box.accessibleName(), self.list_fail_box
+            card, 6, self.list_fail_box.accessibleName(), self.list_fail_box
         )
-        card.addLayout(fail, 5, 1, 1, 3)
+        card.addLayout(fail, 6, 1, 1, 3)
 
         return card_widget
+
+    def _take_play_time(self, choice: object) -> None:
+        if choice == OTHER_TIME:
+            self.playback_set.emit("ask_play_time", None)
+        else:
+            self.playback_set.emit("play_time_sec", choice)
 
     def _stream_card(self) -> Card:
         """What comes over the network: its quality, what to do on an error,
@@ -1171,8 +1197,8 @@ class PlaybackPage(CardsPage):
         box.setPlaceholderText(MIXED_TEXT if is_mixed else "")
 
     def _show_source(self, picked: PlaybackPicked) -> None:
-        """When finished with the choices of the videos picked; it, the file
-        steps and the subfolders greyed where none has them, so the rows
+        """When finished with the choices of the videos picked; it, the play
+        time, the file steps and the subfolders greyed where none has them, so the rows
         stay put (a live stream off a list: its list to make); a list's rows
         where one plays a list."""
 
@@ -1191,6 +1217,10 @@ class PlaybackPage(CardsPage):
         self.end_box.set_values(picked.end_action)
         # none of them ends that way: a live stream off a list
         self.end_box.setEnabled(bool(picked.end_choices) or not picked.videos)
+
+        self.play_time_box.set_choices(play_time_choices(picked.play_time))
+        self.play_time_box.set_values(picked.play_time)
+        self.play_time_box.setEnabled(bool(picked.play_time))
 
         for button in (self.file_back, self.file_on, self.random_file_button):
             button.setEnabled(picked.can_change_file)
@@ -1413,3 +1443,18 @@ def _widgets_in(layout: QLayout) -> list[QWidget]:
         elif inner is not None:
             widgets += _widgets_in(inner)
     return widgets
+
+
+def play_time_choices(taken: list[int]) -> list[tuple[object, str]]:
+    """The menu's times, with those of the videos picked it has no item for
+    among them, "1:45", and last any other."""
+
+    times = {
+        **{seconds: timestamp_txt(seconds * 1000, 0) for seconds in taken},
+        **play_times_in_window(),
+    }
+    return [
+        *sorted(times.items()),
+        SEPARATOR,
+        (OTHER_TIME, translate("Play Time", "Other…")),
+    ]

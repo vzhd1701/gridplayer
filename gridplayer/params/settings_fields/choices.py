@@ -296,6 +296,21 @@ def play_times() -> dict:
     }
 
 
+def play_times_in_window() -> dict:
+    """The same in the Parameters window, worded as its other lists are."""
+
+    return {
+        #: value of "Play each video for" at 0: a video plays to its end
+        0: translate("Play Time", "Whole video"),
+        10: translate("Play Time", "10 seconds"),
+        20: translate("Play Time", "20 seconds"),
+        30: translate("Play Time", "30 seconds"),
+        60: translate("Play Time", "1 minute"),
+        120: translate("Play Time", "2 minutes"),
+        300: translate("Play Time", "5 minutes"),
+    }
+
+
 def grid_crops() -> dict:
     return {
         0: translate("Allow Cropping", "Off"),

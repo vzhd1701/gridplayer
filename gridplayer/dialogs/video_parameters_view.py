@@ -287,6 +287,10 @@ def _one(values: "Sequence[T]") -> "T | None":
     return values[0] if values and len(set(values)) == 1 else None
 
 
+# a line between the choices of a ChoiceBox, in the place of a (key, text)
+SEPARATOR = (object(), "")
+
+
 class ChoiceBox(QComboBox):
     """One of a few choices, each with a key; empty where the videos picked
     have different ones. Only a choice the viewer makes is said."""
@@ -317,7 +321,8 @@ class ChoiceBox(QComboBox):
         self.activated.connect(lambda index: self.chosen.emit(self._keys[index]))
 
     def set_choices(self, choices: Sequence[tuple[object, str]]) -> None:
-        """(key, text) for each: not changed while its list is open."""
+        """(key, text) for each, or SEPARATOR: not changed while its list is
+        open."""
 
         if self.view().isVisible():
             return
@@ -330,8 +335,11 @@ class ChoiceBox(QComboBox):
         self.blockSignals(True)
         self.clear()
         self._keys = [key for key, _text in choices]
-        for _key, text in choices:
-            self.addItem(text)
+        for choice in choices:
+            if choice is SEPARATOR:
+                self.insertSeparator(self.count())
+            else:
+                self.addItem(choice[1])
         self.blockSignals(False)
 
     def set_values(self, values: Sequence[object]) -> None:
