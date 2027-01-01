@@ -19,8 +19,8 @@ SETTINGS = {
 }
 
 PLAY_S = 2
-# long enough for the time to be up, and the next video open
-UP_S = PLAY_S + 1.5
+# long enough for the time to be up, the next video being put in at once
+UP_S = PLAY_S + 0.5
 
 
 def scenario(d):
@@ -80,7 +80,7 @@ def _through_the_folder(d):
     cell = _begin(d)
     began = time.monotonic()
 
-    d.wait_until(lambda: _name(cell) == "b.mp4", "b.mp4 comes", UP_S + 5)
+    d.wait_until(lambda: _name(cell) == "b.mp4", "b.mp4 comes", PLAY_S + 6.5)
     took = time.monotonic() - began
     d.check("once its time is up, not before", took > PLAY_S - 0.1, took)
 

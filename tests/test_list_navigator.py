@@ -10,7 +10,7 @@ from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
-from gridplayer.utils.media_lists.folder_navigator import FolderStep
+from gridplayer.utils.media_lists.folder_navigator import FolderStep, StepBy
 from gridplayer.utils.media_lists.list_navigator import (
     ListNavigator,
     ListPlace,
@@ -186,7 +186,7 @@ class _Cell:
             open_elsewhere=lambda: self.open_elsewhere,
         )
 
-    def _switch(self, index):
+    def _switch(self, index, _by):
         self.played.append(index)
 
         if index is None:
@@ -197,8 +197,8 @@ class _Cell:
         self.video.list_index = index
         self.key = item.key
 
-    def step(self, step, is_end=False):
-        self.navigator.step(step, is_end=is_end)
+    def step(self, step, by=StepBy.VIEWER):
+        self.navigator.step(step, by=by)
 
 
 class TestTheNavigator:
@@ -222,7 +222,7 @@ class TestTheNavigator:
     def test_at_the_end_it_starts_over_by_default(self):
         cell = _Cell(_channels(3), 2)
 
-        cell.step(FolderStep.NEXT, is_end=True)
+        cell.step(FolderStep.NEXT, by=StepBy.END)
 
         assert cell.played == [0]
 
@@ -232,7 +232,7 @@ class TestTheNavigator:
     def test_at_the_end_it_does_what_it_is_set_to(self, action):
         cell = _Cell(_channels(3), 2, list_end_action=action)
 
-        cell.step(FolderStep.NEXT, is_end=True)
+        cell.step(FolderStep.NEXT, by=StepBy.END)
 
         assert cell.played == []
         assert cell.ended == [action]
@@ -240,14 +240,14 @@ class TestTheNavigator:
     def test_going_backwards_the_start_is_its_end(self):
         cell = _Cell(_channels(3), 0, list_end_action=ListEndAction.STOP)
 
-        cell.step(FolderStep.PREVIOUS, is_end=True)
+        cell.step(FolderStep.PREVIOUS, by=StepBy.END)
 
         assert cell.ended == [ListEndAction.STOP]
 
     def test_before_the_end_the_list_goes_on(self):
         cell = _Cell(_channels(3), 1, list_end_action=ListEndAction.STOP)
 
-        cell.step(FolderStep.NEXT, is_end=True)
+        cell.step(FolderStep.NEXT, by=StepBy.END)
 
         assert cell.played == [2]
         assert cell.ended == []
@@ -256,12 +256,12 @@ class TestTheNavigator:
         cell = _Cell(_channels(4), 0, list_end_action=ListEndAction.STOP)
 
         for _ in range(3):
-            cell.step(FolderStep.RANDOM, is_end=True)
+            cell.step(FolderStep.RANDOM, by=StepBy.END)
 
         assert sorted(cell.played) == [1, 2, 3]
         assert cell.ended == []
 
-        cell.step(FolderStep.RANDOM, is_end=True)
+        cell.step(FolderStep.RANDOM, by=StepBy.END)
 
         assert cell.ended == [ListEndAction.STOP]
 
@@ -269,7 +269,7 @@ class TestTheNavigator:
         cell = _Cell(_channels(3), 0)
 
         for _ in range(5):
-            cell.step(FolderStep.RANDOM, is_end=True)
+            cell.step(FolderStep.RANDOM, by=StepBy.END)
 
         assert len(cell.played) == 5
         assert None not in cell.played

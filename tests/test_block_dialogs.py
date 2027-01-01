@@ -66,8 +66,7 @@ def test_cancel_gives_none(name, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "name",
-    ["ask_auto_reload", "ask_fail_wait", "ask_picture_time"],
+    "name", ["ask_auto_reload", "ask_fail_wait", "ask_picture_time"]
 )
 def test_a_number_starts_at_the_one_given_and_0_has_a_name(name, monkeypatch):
     seen = []

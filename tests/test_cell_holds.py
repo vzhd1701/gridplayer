@@ -9,6 +9,7 @@ from gridplayer.models.media import DISABLED_TRACK
 from gridplayer.models.video import Video
 from gridplayer.params.static import VideoEndAction, VideoInitialState
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.widgets import video_block
 from gridplayer.widgets.cell_hold import CellHold
@@ -540,7 +541,7 @@ def test_going_on_by_itself_while_minimized_the_next_one_waits(make_cell, tmp_pa
     cell = make_cell()
     cell.hold(AWAY)
 
-    cell.navigation.next(is_end=True)
+    cell.navigation.next(by=StepBy.END)
     cell.video_driver.up()
 
     assert cell.video_params.uri == tmp_path / "b.mp4"

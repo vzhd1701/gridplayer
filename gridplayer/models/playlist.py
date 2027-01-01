@@ -335,21 +335,7 @@ class Playlist(BaseModel):
         videos = []
         for video in self.videos or []:
             data = self._video_data(video)
-            data["uri"] = _dump_uri(video.uri, relative, base_dir)
-            _dump_dir_root(data, relative, base_dir)
-            _dump_file_positions(data, relative, base_dir)
-            _dump_external_files(
-                data, "external_audio", video.external_audio, relative, base_dir
-            )
-            _dump_file_selection(data, "audio_selection", relative, base_dir)
-            _dump_external_files(
-                data,
-                "external_subtitles",
-                video.external_subtitles,
-                relative,
-                base_dir,
-            )
-            _dump_file_selection(data, "subtitle_selection", relative, base_dir)
+            _dump_video_paths(data, relative, base_dir)
             videos.append(data)
 
         bookmarks = [
@@ -533,6 +519,10 @@ class Playlist(BaseModel):
 
         return videos
 
+    @property
+    def is_position_saved(self) -> bool:
+        return self._effective_flag("save_position", "playlist/save_position")
+
     def _effective_flag(self, attr: str, settings_key: str) -> bool:
         value = getattr(self, attr)
         if value is None:
@@ -594,11 +584,16 @@ class Playlist(BaseModel):
         return data or None
 
     def _video_data(self, video: Video) -> dict:
-        data = video.model_dump(mode="json", exclude_none=True)
+        # where a cell left its files can be a long list: not written out only
+        # to be thrown away
+        data = video.model_dump(
+            mode="json",
+            exclude_none=True,
+            exclude=None
+            if self.is_position_saved
+            else {"current_position", "file_positions"},
+        )
 
-        if not self._effective_flag("save_position", "playlist/save_position"):
-            data.pop("current_position", None)
-            data.pop("file_positions", None)
         if not self._effective_flag("save_state", "playlist/save_state"):
             data.pop("playback_state", None)
 
@@ -964,11 +959,7 @@ def _bookmarks(bookmarks_in: list, left_out: LeftOut, name: str) -> list[Bookmar
 
 
 def _dump_external_files(
-    video_data: dict,
-    key: str,
-    files: Sequence[Path],
-    relative: bool,
-    base_dir: Path | None,
+    video_data: dict, key: str, relative: bool, base_dir: Path | None
 ) -> None:
     """Write files kept beside a video the way the video itself is written.
 
@@ -978,11 +969,12 @@ def _dump_external_files(
     only in the key they are written under.
     """
 
-    if not files:
-        video_data.pop(key, None)
-        return
+    files = video_data.pop(key, None)
 
-    video_data[key] = [_dump_uri(file_path, relative, base_dir) for file_path in files]
+    if files:
+        video_data[key] = [
+            _dump_uri(file_path, relative, base_dir) for file_path in files
+        ]
 
 
 def _dump_dir_root(video_data: dict, relative: bool, base_dir: Path | None) -> None:
@@ -1120,26 +1112,19 @@ def _relativize_snapshot_uris(
 ) -> None:
     for snapshot in snapshots.values():
         for video in snapshot.get("videos") or []:
-            uri = video.get("uri")
-            if uri is not None:
-                video["uri"] = _dump_uri(uri, relative, base_dir)
+            _dump_video_paths(video, relative, base_dir)
 
-            _dump_dir_root(video, relative, base_dir)
-            _dump_file_positions(video, relative, base_dir)
 
-            _dump_external_files(
-                video,
-                "external_audio",
-                video.get("external_audio") or [],
-                relative,
-                base_dir,
-            )
-            _dump_file_selection(video, "audio_selection", relative, base_dir)
-            _dump_external_files(
-                video,
-                "external_subtitles",
-                video.get("external_subtitles") or [],
-                relative,
-                base_dir,
-            )
-            _dump_file_selection(video, "subtitle_selection", relative, base_dir)
+def _dump_video_paths(video_data: dict, relative: bool, base_dir: Path | None) -> None:
+    """Write the video's file, and every other it goes by, one way."""
+
+    uri = video_data.get("uri")
+    if uri is not None:
+        video_data["uri"] = _dump_uri(uri, relative, base_dir)
+
+    _dump_dir_root(video_data, relative, base_dir)
+    _dump_file_positions(video_data, relative, base_dir)
+    _dump_external_files(video_data, "external_audio", relative, base_dir)
+    _dump_file_selection(video_data, "audio_selection", relative, base_dir)
+    _dump_external_files(video_data, "external_subtitles", relative, base_dir)
+    _dump_file_selection(video_data, "subtitle_selection", relative, base_dir)

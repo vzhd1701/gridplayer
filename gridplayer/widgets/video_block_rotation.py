@@ -15,9 +15,9 @@ picture has a time of its own: see StillControl.
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import QElapsedTimer, QTimer
-
-from gridplayer.params.static import PLAY_TIMES_SEC, VideoEndAction
+from gridplayer.params.static import PLAY_TIMES_SEC
+from gridplayer.utils.media_lists.folder_navigator import StepBy
+from gridplayer.widgets.countdown import Countdown
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 if TYPE_CHECKING:
@@ -37,21 +37,10 @@ class RotationControl(VideoBlockPart):
         # the video whose turn it is and the time it has: with another of
         # either, a turn begins
         self._turn: tuple[Path | str, int] | None = None
+        # the time left of it: none with nothing to count
+        self._countdown = Countdown(block, self._time_out)
 
-        # what was left of the turn as it last began to count, or stopped;
-        # None with nothing to count
-        self._left_ms: int | None = None
-        # since it began to count
-        self._clock = QElapsedTimer()
-
-        # a step asked for by the time, not taken yet: a folder tree may
-        # take a while to look through
-        self._is_step_due = False
-
-        self._timer = QTimer(block)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self._tick)
-
+        block.is_paused_change.connect(self._follow)
         block.loop_start_change.connect(self._follow)
         block.loop_end_change.connect(self._follow)
 
@@ -63,16 +52,7 @@ class RotationControl(VideoBlockPart):
     def left_ms(self) -> int | None:
         """The time left of the turn, None for none."""
 
-        if self._left_ms is None or not self._timer.isActive():
-            return self._left_ms
-
-        return max(self._left_ms - self._clock.elapsed(), 0)
-
-    @property
-    def is_step_due(self) -> bool:
-        """A step asked for by the time is on its way."""
-
-        return self._is_step_due
+        return self._countdown.left_ms
 
     def load_started(self) -> None:
         self._note_turn()
@@ -84,31 +64,27 @@ class RotationControl(VideoBlockPart):
         self._note_turn()
 
         if not self.is_on or self._block.is_still:
-            self._stop_counting()
-            self._left_ms = None
+            self._countdown.put(None)
             return
 
-        if self._left_ms is None:
-            self._left_ms = self._full_ms
+        if self.left_ms is None:
+            self._countdown.put(self._full_ms)
 
         self._follow()
 
     def player_gone(self) -> None:
-        self._stop_counting()
-        self._is_step_due = False
+        self._countdown.wait()
 
         # played again, it has a turn of its own
         if self._block.has_video and self._block.is_stopped:
-            self._turn = None
-            self._left_ms = None
+            self._countdown.put(None)
 
     def set_time(self, seconds: int) -> None:
         """Played this long: the turn begins again."""
 
         self._block.video_params.play_time_sec = seconds
 
-        self._stop_counting()
-        self._left_ms = None
+        self._countdown.put(None)
 
         if self._block.is_video_initialized:
             self.loaded()
@@ -129,34 +105,14 @@ class RotationControl(VideoBlockPart):
 
         return self._block.video_params.play_time_sec not in PLAY_TIMES_SEC
 
-    def follow_pause(self) -> None:
-        """Played or paused, by the viewer or by the app: the time left
-        counts, or waits."""
-
-        self._follow()
-
-    def forget_step(self) -> None:
-        self._is_step_due = False
-
-    def take_stay(self) -> bool:
-        """Whether the time's step led to the file playing already, the only
-        one there is: it plays on, rather than from its start."""
-
-        is_due, self._is_step_due = self._is_step_due, False
-
-        return is_due
-
     def hold_step(self) -> bool:
-        """Whether the video is to stay for now, a question about it open or
-        its bookmarks being edited, which would go with it: tried again in a
-        moment."""
+        """Whether the video is to stay for now, something open about it: tried
+        again in a moment."""
 
-        if not (self._block.bookmarker.is_editing or self._block.is_asking):
+        if not self._block.ending.is_to_stay:
             return False
 
-        self._is_step_due = False
-        self._stop_counting()
-        self._left_ms = _TRY_AGAIN_MS
+        self._countdown.put(_TRY_AGAIN_MS)
         self._follow()
 
         return True
@@ -169,21 +125,14 @@ class RotationControl(VideoBlockPart):
             return 0
 
         params = self._block.video_params
+        positions = {**params.file_positions, params.uri: self._position_to_keep()}
 
         # made anew: snapshots of the video share the one it has
-        positions = {
-            uri: position
-            for uri, position in params.file_positions.items()
-            if uri != params.uri
+        params.file_positions = {
+            uri: position for uri, position in positions.items() if position > 0
         }
 
-        position = self._position_to_keep()
-        if position > 0:
-            positions[params.uri] = position
-
-        params.file_positions = positions
-
-        return positions.get(new_uri, 0)
+        return params.file_positions.get(new_uri, 0)
 
     def _position_to_keep(self) -> int:
         block = self._block
@@ -212,19 +161,16 @@ class RotationControl(VideoBlockPart):
 
         if turn != self._turn:
             self._turn = turn
-            self._stop_counting()
-            self._left_ms = None
+            self._countdown.put(None)
 
     def _follow(self) -> None:
-        """Count, or wait, as the video does."""
+        """Count, or wait, as the video plays or is paused, and as a loop is
+        set or taken off."""
 
-        if self._left_ms is None:
-            return
-
-        if not self._is_to_count():
-            self._stop_counting()
-        elif not self._timer.isActive():
-            self._count()
+        if self._is_to_count():
+            self._countdown.run()
+        else:
+            self._countdown.wait()
 
     def _is_to_count(self) -> bool:
         block = self._block
@@ -236,52 +182,14 @@ class RotationControl(VideoBlockPart):
         params = block.video_params
         return params.loop_start is None and params.loop_end is None
 
-    def _stop_counting(self) -> None:
-        self._left_ms = self.left_ms
-        self._timer.stop()
-
-    def _count(self) -> None:
-        if self._left_ms is None:
-            return
-
-        self._clock.start()
-        self._timer.start(self._left_ms)
-
-    def _tick(self) -> None:
-        if self._left_ms is None:
-            return
-
-        self._left_ms = max(self._left_ms - self._clock.elapsed(), 0)
-
-        # a timer may be a little early
-        if self._left_ms > 0:
-            self._count()
-            return
-
-        self._time_out()
-
     def _time_out(self) -> None:
         # another turn, for a step that comes to nothing; another video
         # begins its own
-        self._left_ms = self._full_ms
+        self._countdown.put(self._full_ms)
         self._follow()
 
-        block = self._block
-        media_list = block.media_list
-
-        # the only one there is: what the list does at its end is not for it
-        is_alone = media_list is not None and len(media_list.items) < 2
-
-        if is_alone or not block.is_navigable or self.hold_step():
+        # the only one there is: what its list does at its end is not for it
+        if not self._block.navigation.has_others or self.hold_step():
             return
 
-        self._is_step_due = True
-
-        if block.video_params.end_action == VideoEndAction.PREVIOUS_FILE:
-            block.navigation.previous(is_end=True)
-        else:
-            block.navigation.next(is_end=True)
-
-        # taken, or the list is over
-        if not block.navigation.is_looking_for_next:
-            self._is_step_due = False
+        self._block.ending.go_on(StepBy.TIME)

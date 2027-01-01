@@ -20,6 +20,7 @@ from gridplayer.params.static import (
 from gridplayer.settings import Settings
 from gridplayer.utils.errors.video_errors import unshown_picture_error
 from gridplayer.utils.media_lists.files import _filter_uris
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.utils.time_txt import is_short_video, tenths_time_txt
 from gridplayer.utils.url_resolve.url_resolve import VideoURLResolver
 from gridplayer.utils.video.pictures import (
@@ -507,7 +508,7 @@ def test_a_looped_still_moves_on_after_its_time(mocker, cell, tmp_path):
 
     assert cell.overlay._still_txt == still_txt(VideoEndAction.LOOP_FILE, 1000)
     wait_until(lambda: step.called, timeout=3)
-    step.assert_called_once_with(is_end=True)
+    step.assert_called_once_with(by=StepBy.END)
 
 
 def test_a_still_that_stays_has_no_play_pause(cell, tmp_path):

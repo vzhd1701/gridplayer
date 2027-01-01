@@ -1363,7 +1363,6 @@ class VideoBlock(QWidget, VideoBlockParts):
             self.take_pause(is_paused if wanted is None else wanted)
 
         self.still.follow_pause()
-        self.rotation.follow_pause()
 
         if is_paused:
             self.buffering.stop()

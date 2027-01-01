@@ -1,4 +1,4 @@
-from typing import Any, cast
+from typing import Any
 
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtWidgets import (
@@ -216,10 +216,10 @@ class QCustomSpinboxTimeInput(QDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
 
-        main_layout = QVBoxLayout(self)
-        main_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        main_layout.addWidget(self.timebox)
-        main_layout.addWidget(self.buttons)
+        self.main_layout = QVBoxLayout(self)
+        self.main_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
+        self.main_layout.addWidget(self.timebox)
+        self.main_layout.addWidget(self.buttons)
 
     @classmethod
     def get_time_ms_int(cls, parent: QWidget | None, title: str) -> int | None:
@@ -245,8 +245,7 @@ class QCustomSpinboxTimeInput(QDialog):
         dialog.timebox.setDisplayFormat("hh:mm:ss")
         dialog.timebox.setTime(QTime(0, 0).addSecs(seconds))
 
-        layout = cast("QVBoxLayout", dialog.layout())
-        layout.insertWidget(1, QLabel(hint, dialog))
+        dialog.main_layout.insertWidget(1, QLabel(hint, dialog))
 
         if dialog.exec():
             return QTime(0, 0).secsTo(dialog.timebox.time())

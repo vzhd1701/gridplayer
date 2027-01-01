@@ -1,5 +1,5 @@
 import weakref
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -33,9 +33,10 @@ from gridplayer.widgets.messagebox import QCustomMessageBox
 
 if TYPE_CHECKING:
     # the playlist as it is written, but for its lists, and those
-    _State = tuple[int, tuple[MediaList, ...]]
+    _Rest = tuple[int, tuple[dict[Path | str, int], ...]]
+    _State = tuple[_Rest, tuple[MediaList, ...]]
     # the same as it was saved, see _held_lightly
-    _SavedState = tuple[int, tuple[MediaList | weakref.ref[MediaList], ...]]
+    _SavedState = tuple[_Rest, tuple[MediaList | weakref.ref[MediaList], ...]]
 
 
 _TITLE_REFRESH_MS = 500
@@ -558,6 +559,10 @@ class PlaylistManager(ManagerBase):
         on it its cells are now: the same item is at another place once its
         source has more or less, or could not be read, and is found by what
         it is.
+
+        Where the cells left their files by what says so itself too: one a
+        cell, made anew as it goes on to another file, and as long as the
+        files it has played.
         """
 
         playlist = self._make_playlist()
@@ -571,9 +576,30 @@ class PlaylistManager(ManagerBase):
             for video in playlist.videos or []
         ]
 
-        rest = playlist.model_copy(update={"lists": None, "videos": videos}).dumps()
+        snapshots = playlist.snapshots or {}
+        rest = playlist.model_copy(
+            update={
+                "lists": None,
+                "videos": _without_positions(videos),
+                "snapshots": {
+                    number: snapshot.model_copy(
+                        update={"videos": _without_positions(snapshot.videos)}
+                    )
+                    for number, snapshot in snapshots.items()
+                },
+            }
+        ).dumps()
 
-        return hash(rest), lists
+        left_at = tuple(
+            video.file_positions
+            for some in (
+                videos if playlist.is_position_saved else [],
+                *(snapshot.videos for snapshot in snapshots.values()),
+            )
+            for video in some
+        )
+
+        return (hash(rest), left_at), lists
 
     def _save_playlist_via_dialog(self, playlist: Playlist) -> bool:
         if self._saved_playlist_path is not None:
@@ -723,6 +749,10 @@ def _emit_if_not_empty(*properties: tuple[pyqtBoundSignal, object]) -> None:
     for signal, property_value in properties:
         if property_value:
             signal.emit(property_value)
+
+
+def _without_positions(videos: Iterable[Video]) -> list[Video]:
+    return [video.model_copy(update={"file_positions": {}}) for video in videos]
 
 
 def _is_same_state(one: "_State", other: "_SavedState") -> bool:

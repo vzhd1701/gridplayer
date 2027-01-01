@@ -14,14 +14,14 @@ and is not offered where nothing counts. It shows where a video's time is,
 import math
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import QElapsedTimer, QTimer
-
 from gridplayer.params.static import (
     LIST_STEP_END_ACTIONS,
     PICTURE_TIMES_SEC,
     VideoEndAction,
 )
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.utils.qt import translate
+from gridplayer.widgets.countdown import Countdown
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 if TYPE_CHECKING:
@@ -57,28 +57,14 @@ class StillControl(VideoBlockPart):
     def __init__(self, block: "VideoBlock") -> None:
         super().__init__(block)
 
-        # the time left, None while there is none counting: not a still, or
-        # one that stays
-        self._left_ms: int | None = None
-        # since the time left was last worked out, while it counts
-        self._clock = QElapsedTimer()
-
-        # fires at each whole second of the time left, and at its end
-        self._timer = QTimer(block)
-        self._timer.setSingleShot(True)
-        self._timer.timeout.connect(self._tick)
+        # the time left on show: none for what is no still, or one that stays
+        self._countdown = Countdown(block, self._time_out, each_second=self._show)
 
     @property
     def left_ms(self) -> int | None:
         """The time left on show, None for none."""
 
-        if self._left_ms is None:
-            return None
-
-        if self._timer.isActive():
-            return max(self._left_ms - self._clock.elapsed(), 0)
-
-        return self._left_ms
+        return self._countdown.left_ms
 
     @property
     def is_timed(self) -> bool:
@@ -108,8 +94,7 @@ class StillControl(VideoBlockPart):
     def stop(self) -> None:
         """Nothing on show to count for: the video let go of."""
 
-        self._timer.stop()
-        self._left_ms = None
+        self._countdown.put(None)
         self._block.still_txt_change.emit(None, False)
 
     def player_gone(self) -> None:
@@ -146,7 +131,7 @@ class StillControl(VideoBlockPart):
         if not self._block.is_still:
             return
 
-        if not self.is_timed or self._left_ms is None:
+        if not self.is_timed or self.left_ms is None:
             self._start_over()
             return
 
@@ -159,55 +144,27 @@ class StillControl(VideoBlockPart):
             return
 
         if self._block.is_paused:
-            self._left_ms = self.left_ms
-            self._timer.stop()
+            self._countdown.wait()
             self._show()
             return
 
         # gone through, as Pause at Start leaves it: it counts again
-        if self._left_ms is None:
+        if self.left_ms is None:
             self._start_over()
             return
 
-        # already counting: told again it plays
-        if not self._timer.isActive():
-            self._count()
+        self._countdown.run()
 
     def _start_over(self) -> None:
-        self._timer.stop()
-
-        if self.is_timed:
-            self._left_ms = self._block.video_params.picture_time_sec * 1000
-        else:
-            self._left_ms = None
+        picture_time_sec = self._block.video_params.picture_time_sec
+        self._countdown.put(picture_time_sec * 1000 if self.is_timed else None)
 
         self._show()
 
         if not self._block.is_paused:
-            self._count()
+            self._countdown.run()
 
-    def _count(self) -> None:
-        if self._left_ms is None:
-            return
-
-        self._clock.start()
-
-        # to the next whole second, where what is shown changes
-        to_next = self._left_ms % 1000 or 1000
-        self._timer.start(min(to_next, self._left_ms))
-
-    def _tick(self) -> None:
-        if self._left_ms is None:
-            return
-
-        self._left_ms = max(self._left_ms - self._clock.elapsed(), 0)
-
-        if self._left_ms > 0:
-            self._show()
-            self._count()
-            return
-
-        self._left_ms = None
+    def _time_out(self) -> None:
         self._show()
         self._end()
 
@@ -224,7 +181,7 @@ class StillControl(VideoBlockPart):
         # a still looped would only stay: on to the next file
         if end_action == VideoEndAction.LOOP_FILE:
             if not block.ending.hold_for_questions():
-                block.navigation.next(is_end=True)
+                block.navigation.next(by=StepBy.END)
             return
 
         block.ending.reach()

@@ -41,7 +41,11 @@ from gridplayer.params.static import (
 )
 from gridplayer.utils.errors.list_errors import ReadErrorKind
 from gridplayer.utils.errors.video_errors import ShownError, file_error
-from gridplayer.utils.media_lists.folder_navigator import FolderNavigator, FolderStep
+from gridplayer.utils.media_lists.folder_navigator import (
+    FolderNavigator,
+    FolderStep,
+    StepBy,
+)
 from gridplayer.utils.media_lists.list_navigator import ListNavigator, ListPlace
 from gridplayer.utils.media_lists.next_file import cell_kinds
 from gridplayer.utils.qt import count_txt, translate
@@ -173,26 +177,26 @@ class NavigationControl(VideoBlockPart):
 
     @while_loading
     @only_navigable
-    def previous(self, is_end: bool = False) -> None:
-        self._step_begins(is_end)
+    def previous(self, by: StepBy = StepBy.VIEWER) -> None:
+        self._step_begins(by)
 
         # where files come at random, the one before is the one played before
         if self._block.video_params.end_action == VideoEndAction.SHUFFLE_FILE:
-            self._navigator.step(FolderStep.BACK, is_end=is_end)
+            self._navigator.step(FolderStep.BACK, by=by)
         else:
-            self._navigator.step(FolderStep.PREVIOUS, is_end=is_end)
+            self._navigator.step(FolderStep.PREVIOUS, by=by)
 
     @while_loading
     @only_navigable
-    def next(self, is_end: bool = False) -> None:
-        self._step_begins(is_end)
-        self._go_on(is_end)
+    def next(self, by: StepBy = StepBy.VIEWER) -> None:
+        self._step_begins(by)
+        self._go_on(by)
 
-    def _go_on(self, is_end: bool = False) -> None:
+    def _go_on(self, by: StepBy = StepBy.VIEWER) -> None:
         if self._block.video_params.end_action == VideoEndAction.SHUFFLE_FILE:
-            self._navigator.step(FolderStep.RANDOM, is_end=is_end)
+            self._navigator.step(FolderStep.RANDOM, by=by)
         else:
-            self._navigator.step(FolderStep.NEXT, is_end=is_end)
+            self._navigator.step(FolderStep.NEXT, by=by)
 
     @property
     def has_others(self) -> bool:
@@ -210,9 +214,9 @@ class NavigationControl(VideoBlockPart):
 
     @while_loading
     @only_navigable
-    def shuffle(self, is_end: bool = False) -> None:
-        self._step_begins(is_end)
-        self._navigator.step(FolderStep.RANDOM, is_end=is_end)
+    def shuffle(self, by: StepBy = StepBy.VIEWER) -> None:
+        self._step_begins(by)
+        self._navigator.step(FolderStep.RANDOM, by=by)
 
     def go_on_from_deleted(self) -> None:
         """Its file deleted: the next one in its place, as Next would put
@@ -224,24 +228,18 @@ class NavigationControl(VideoBlockPart):
         if self._block.is_navigable:
             self._go_on()
 
-    @property
-    def is_looking_for_next(self) -> bool:
-        """Its folders are being looked through for the video to go on to."""
-
-        return self._folder_navigator.is_waiting
-
-    def _hold_end(self) -> bool:
+    def _hold_end(self, by: StepBy) -> bool:
         """Whether the video stays where it is for now, its folders looked
         through for the next one since its end, or its time was up."""
 
-        if self._block.rotation.is_step_due:
+        if by is StepBy.TIME:
             return self._block.rotation.hold_step()
 
         return self._block.ending.hold_for_questions()
 
     @property
     def _is_next_on_its_way(self) -> bool:
-        return self.is_looking_for_next or self._block.is_file_let_go
+        return self._folder_navigator.is_waiting or self._block.is_file_let_go
 
     def note_asked(self, state: VideoInitialState) -> None:
         """The viewer asked for the video to play, or be paused or stopped:
@@ -259,14 +257,16 @@ class NavigationControl(VideoBlockPart):
 
         self._asked_meanwhile = state
 
-    def _step_begins(self, is_end: bool) -> None:
+    def _step_begins(self, by: StepBy) -> None:
         """Another video asked for, to play whatever was asked before; but the
         end of this one come to again is the same step, still on its way."""
 
-        if not (is_end and self._folder_navigator.is_waiting):
+        is_viewers = by is StepBy.VIEWER
+
+        if is_viewers or not self._folder_navigator.is_waiting:
             self.forget_asked()
             self._is_asked_while_away = (
-                not is_end and CellHold.AWAY in self._block.holds
+                is_viewers and CellHold.AWAY in self._block.holds
             )
 
     def forget_asked(self) -> None:
@@ -314,7 +314,6 @@ class NavigationControl(VideoBlockPart):
 
         self._deleted_key = None
         self._folder_navigator.cancel()
-        self._block.rotation.forget_step()
         # its file still being deleted, the next one is to come all the same
         if not self._block.is_file_let_go:
             self.forget_asked()
@@ -475,7 +474,7 @@ class NavigationControl(VideoBlockPart):
 
         self.steps_changed()
 
-    def play_list_item(self, index: int | None) -> None:
+    def play_list_item(self, index: int | None, by: StepBy = StepBy.VIEWER) -> None:
         """Put an item of the cell's list in the cell, by its place on it."""
 
         media_list = self._block.media_list
@@ -504,7 +503,7 @@ class NavigationControl(VideoBlockPart):
         if file_key(item.uri) == file_key(self._block.video_params.uri):
             self.show_list_place()
 
-        self.switch_to(item.uri)
+        self.switch_to(item.uri, by=by)
 
     def show_list_window(self) -> None:
         """The List window on the cell's list, which item of it it plays
@@ -859,17 +858,15 @@ class NavigationControl(VideoBlockPart):
     def _tell_once_loaded(self, notice: str) -> None:
         self._notice_once_loaded = notice
 
-    def _stay_on_file(self, why: str) -> None:
+    def _stay_on_file(self, why: str, by: StepBy) -> None:
         """No other file to go to. One deleted, and there again since, is
         opened, nothing else being on its way to the cell."""
-
-        # said once for each time it is asked for, not again and again
-        is_asked_by_time = self._block.rotation.take_stay()
 
         if self._is_going_on_from_deleted() and self._block.phase is CellPhase.WAITING:
             self._tell_once_loaded(why)
             self._block.opening.start()
-        elif not is_asked_by_time:
+        # the time would say it again and again
+        elif by is not StepBy.TIME:
             self._block.info_change.emit(why)
 
         self._deleted_key = None
@@ -885,7 +882,7 @@ class NavigationControl(VideoBlockPart):
         ]
 
     @only_local_file
-    def switch_video(self, new_video: Path | None) -> None:
+    def switch_video(self, new_video: Path | None, by: StepBy = StepBy.VIEWER) -> None:
         # If single file in the dir and was removed, highly unlikely but still
         if new_video is None:
             if self._close_if_deleted():
@@ -897,10 +894,13 @@ class NavigationControl(VideoBlockPart):
             self._block.error()
             return
 
-        self.switch_to(new_video, asked=self._asked_meanwhile)
+        self.switch_to(new_video, asked=self._asked_meanwhile, by=by)
 
     def switch_to(
-        self, new_video: Path | str, asked: VideoInitialState | None = None
+        self,
+        new_video: Path | str,
+        asked: VideoInitialState | None = None,
+        by: StepBy = StepBy.VIEWER,
     ) -> None:
         """Put another file or link in the cell's place, the one after
         this one or before it, in the folder or on the list; the cell's
@@ -913,13 +913,15 @@ class NavigationControl(VideoBlockPart):
 
         is_asked_while_away = self._is_asked_while_away
 
-        self._put_in(new_video, asked)
+        self._put_in(new_video, asked, by)
 
         # once it is in, not for the one before it to be heard
         if is_asked_while_away:
             self._block.let_go(CellHold.AWAY)
 
-    def _put_in(self, new_video: Path | str, asked: VideoInitialState | None) -> None:
+    def _put_in(
+        self, new_video: Path | str, asked: VideoInitialState | None, by: StepBy
+    ) -> None:
         # the file deleted all there was: none other found
         if (
             self._is_going_on_from_deleted()
@@ -936,7 +938,8 @@ class NavigationControl(VideoBlockPart):
             self.forget_asked()
 
         if new_video == self._block.video_params.uri:
-            if self._block.rotation.take_stay():
+            # the only one there is plays on, rather than from its start
+            if by is StepBy.TIME:
                 return
 
             if self._block.is_video_initialized:

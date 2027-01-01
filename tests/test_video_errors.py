@@ -36,6 +36,7 @@ from gridplayer.utils.errors.video_errors import (
     resolve_error,
     stream_offline_error,
 )
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.utils.players.media_libs import MediaLib
 from gridplayer.utils.stream_proxy.server import (
     ProxyRequestHandler,
@@ -870,12 +871,12 @@ class TestOnTheCell:
         mocker.patch.object(
             block.navigation,
             "previous",
-            lambda is_end: stepped.append(("back", is_end)),
+            lambda by: stepped.append(("back", by)),
         )
 
         block.overlay.next_clicked.emit()
 
-        assert stepped == [("back", True)]
+        assert stepped == [("back", StepBy.END)]
 
     def test_stopped_it_is_a_stopped_one_like_any_other(self, make_cell, tmp_path):
         video = tmp_path / "a.mp4"
