@@ -6,14 +6,16 @@ from unittest.mock import PropertyMock
 import pytest
 
 from gridplayer.models.grid_state import GridState
-from gridplayer.models.media_list import file_key
-from gridplayer.models.playlist import Playlist
-from gridplayer.models.video import Video
-from gridplayer.params.static import VideoEndAction, VideoInitialState
+from gridplayer.models.media_list import ListItem, MediaList
+from gridplayer.models.playlist import Playlist, Snapshot
+from gridplayer.models.video import Video, VideoBlockMime
+from gridplayer.params.static import ListEndAction, VideoEndAction, VideoInitialState
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
+from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
-from tests.support.blocks import dummy_frame
+from tests.support.blocks import block_context, dummy_frame
 from tests.support.files import touch
 from tests.support.qt import wait_until
 
@@ -27,35 +29,71 @@ def files(tmp_path):
 
 @pytest.fixture
 def cell(make_video_block, files):
-    def _make(uri=files[0], **params):
+    def _make(uri=files[0], context=None, is_playing=False, **params):
         params.setdefault("play_time_sec", 10)
         params.setdefault("end_action", VideoEndAction.NEXT_FILE)
-        block = make_video_block(_Frame)
+        block = make_video_block(_Frame, context)
         block.set_video(
             Video(uri=uri, playback_state=VideoInitialState.PAUSED, **params)
         )
         wait_until(lambda: block.is_video_initialized)
+        block.notices = []
+        block.info_change.connect(block.notices.append)
+        if is_playing:
+            _play(block)
         return block
+
+    return _make
+
+
+@pytest.fixture
+def listed(cell, files):
+    """A cell on the last of a list."""
+
+    def _make(list_end_action, items=files, **params):
+        context = block_context()
+        media_list = MediaList(items=[ListItem(uri=uri) for uri in items])
+        context.lists.add(media_list)
+        return cell(
+            items[-1],
+            context,
+            list_id=media_list.id,
+            list_index=len(items) - 1,
+            list_end_action=list_end_action,
+            is_playing=True,
+            **params,
+        )
 
     return _make
 
 
 def _time_out(block):
     block.rotation._time_out()
-    wait_until(lambda: block.is_video_initialized)
+    wait_until(lambda: block.is_video_initialized or block.is_stopped)
 
 
 def _play(block, is_playing=True):
-    block.video_params.playback_state = (
-        VideoInitialState.PLAYING if is_playing else VideoInitialState.PAUSED
-    )
-    block.rotation.follow_pause()
+    block.set_pause(not is_playing)
+    wait_until(lambda: block.is_paused is not is_playing)
+    wait_until(lambda: not block.is_state_change_in_progress)
+
+
+def _is_counting(block):
+    before = block.rotation.left_ms
+    if before is None:
+        return False
+    try:
+        wait_until(lambda: block.rotation.left_ms < before, timeout=0.1)
+    except AssertionError:
+        return False
+    return True
 
 
 def test_off_by_default(cell, files):
-    block = cell(play_time_sec=Settings().get("video_defaults/play_time"))
-    _play(block)
-    assert not block.rotation._timer.isActive()
+    block = cell(
+        play_time_sec=Settings().get("video_defaults/play_time"), is_playing=True
+    )
+    assert block.rotation.left_ms is None
 
     block.video_params.current_position = 20000
     block.navigation.next()
@@ -65,8 +103,7 @@ def test_off_by_default(cell, files):
 
 
 def test_goes_on_by_itself(cell, files):
-    block = cell(play_time_sec=1)
-    _play(block)
+    block = cell(play_time_sec=1, is_playing=True)
     wait_until(lambda: block.video_params.uri == files[1])
 
 
@@ -121,53 +158,244 @@ def test_the_only_file_plays_on(cell, tmp_path, mocker):
 
     _time_out(block)
     seek.assert_not_called()
+    # nor is it said, again and again
+    assert block.notices == []
 
     # Next, asked for, starts it over as ever
     block.navigation.next()
     seek.assert_called_once()
 
 
-def test_a_pause_holds_the_time(cell):
-    block = cell()
-    assert not block.rotation._timer.isActive()
+def test_the_only_one_of_its_kind_plays_on_in_silence(cell, tmp_path):
+    only, _ = touch(tmp_path / "one", "a.mp4", "b.jpg")
+    block = cell(only)
 
-    _play(block)
-    assert block.rotation._timer.isActive()
-
-    _play(block, is_playing=False)
-    assert not block.rotation._timer.isActive()
-    assert 0 < block.rotation._left_ms <= 10000
-
-
-def test_bookmarks_being_edited_hold_it(cell, files, mocker):
-    block = cell()
-    mocker.patch.object(
-        Bookmarker, "is_editing", new_callable=PropertyMock, return_value=True
-    )
     _time_out(block)
-    assert block.video_params.uri == files[0]
+
+    assert block.video_params.uri == only
+    assert block.notices == []
 
 
-def test_set_for_a_video_already_there(cell):
-    block = cell(play_time_sec=0)
-    _play(block)
-    block.adopt_defaults({"play_time_sec": 20})
-    assert block.rotation._timer.isActive()
+class TestTheTimeCounts:
+    def test_only_while_it_plays(self, cell):
+        block = cell()
+        assert block.rotation.left_ms == 10000
+        assert not _is_counting(block)
 
-    block.adopt_defaults({"play_time_sec": 0})
-    assert not block.rotation._timer.isActive()
+        _play(block)
+        assert _is_counting(block)
+
+        _play(block, is_playing=False)
+        assert not _is_counting(block)
+        assert 0 < block.rotation.left_ms < 10000
+
+    def test_not_while_the_app_holds_it(self, cell):
+        block = cell(is_playing=True)
+
+        block.hold(CellHold.AWAY)
+        wait_until(lambda: not _is_counting(block))
+        # what the viewer wants of it is as it was
+        assert not block.video_params.is_paused
+
+        block.let_go(CellHold.AWAY)
+        wait_until(lambda: _is_counting(block))
+
+    def test_on_through_a_reload(self, cell):
+        block = cell(is_playing=True)
+        block.rotation._left_ms = 4000
+
+        block.reload()
+        wait_until(lambda: block.is_video_initialized)
+
+        assert 0 < block.rotation.left_ms <= 4000
+
+    def test_from_the_start_for_the_next(self, cell):
+        block = cell(is_playing=True)
+        block.rotation._left_ms = 4000
+
+        block.navigation.next()
+        wait_until(lambda: block.is_video_initialized)
+
+        assert block.rotation.left_ms > 4000
+
+    def test_from_the_start_once_stopped(self, cell):
+        block = cell(is_playing=True)
+        block.rotation._left_ms = 4000
+
+        block.stop_playback()
+        assert block.rotation.left_ms is None
+
+        block.set_pause(False)
+        wait_until(lambda: block.is_video_initialized)
+        assert block.rotation.left_ms > 4000
+
+    def test_from_the_start_with_another_time_set(self, cell):
+        block = cell(play_time_sec=0, is_playing=True)
+
+        block.adopt_defaults({"play_time_sec": 20})
+        assert block.rotation.left_ms > 10000
+        assert _is_counting(block)
+
+        block.adopt_defaults({"play_time_sec": 0})
+        assert block.rotation.left_ms is None
+
+    def test_by_what_a_snapshot_says(self, cell):
+        block = cell(play_time_sec=0, is_playing=True)
+        snapshot = block.video_params.model_copy(update={"play_time_sec": 20})
+
+        block.apply_snapshot(snapshot)
+
+        assert block.video_params.play_time_sec == 20
+        assert block.rotation.left_ms > 10000
 
 
-@pytest.mark.parametrize("is_saved", [True, False])
-def test_places_are_saved_as_the_position_is(files, is_saved):
-    PlaylistSettings().replace({"playlist/save_position": is_saved})
-    left = {file_key(files[1]): 5000}
-    playlist = Playlist(
-        grid_state=GridState(),
-        videos=[Video(uri=files[0], file_positions=left)],
-        save_position=is_saved,
-    )
+class TestALoop:
+    def test_keeps_the_video(self, cell):
+        block = cell(is_playing=True)
 
-    read = Playlist.parse(playlist.dumps())
+        block.loop.put(2000, 4000)
+        assert not _is_counting(block)
 
-    assert read.videos[0].file_positions == (left if is_saved else {})
+        block.loop.reset()
+        assert _is_counting(block)
+
+    def test_saved_with_it_keeps_it_too(self, cell):
+        block = cell(loop_start=2000, is_playing=True)
+        assert not _is_counting(block)
+
+
+class TestAQuestion:
+    @pytest.fixture(params=["question", "bookmarks"])
+    def asked(self, request, mocker):
+        """Something open about the video, till told it is done."""
+
+        def _ask(block):
+            if request.param == "question":
+                block._questions += 1
+                return lambda: setattr(block, "_questions", 0)
+
+            editing = mocker.patch.object(
+                Bookmarker, "is_editing", new_callable=PropertyMock, return_value=True
+            )
+            return lambda: setattr(editing, "return_value", False)
+
+        return _ask
+
+    def test_holds_it_till_answered(self, cell, files, asked):
+        block = cell(is_playing=True)
+        answer = asked(block)
+
+        _time_out(block)
+        assert block.video_params.uri == files[0]
+
+        answer()
+        wait_until(lambda: block.video_params.uri == files[1])
+
+    def test_holds_it_as_its_folders_are_looked_through(
+        self, cell, files, asked, mocker
+    ):
+        scans = []
+        mocker.patch.object(
+            FolderIndex, "_start_scan", lambda _index, key: scans.append(key)
+        )
+        block = cell(is_dir_recursive=True, is_playing=True)
+
+        _time_out(block)
+        assert block.rotation.is_step_due
+        answer = asked(block)
+
+        index = folder_index()
+        for key in scans:
+            index._on_scanned("", index._scan(key), None)
+        assert block.video_params.uri == files[0]
+        assert not block.is_paused
+
+        answer()
+        wait_until(lambda: block.video_params.uri == files[1])
+
+
+class TestTheEndOfAList:
+    def test_starts_over(self, listed, files):
+        block = listed(ListEndAction.START_OVER)
+        _time_out(block)
+        assert block.video_params.uri == files[0]
+
+    def test_pauses(self, listed, files):
+        block = listed(ListEndAction.PAUSE)
+        _time_out(block)
+        wait_until(lambda: block.is_paused)
+        assert block.video_params.uri == files[-1]
+
+        # the step is over with: Next is the viewer's
+        assert not block.rotation.is_step_due
+
+    def test_stops(self, listed):
+        block = listed(ListEndAction.STOP)
+        _time_out(block)
+        assert block.is_stopped
+
+    def test_is_not_for_a_list_of_one(self, listed, files):
+        block = listed(ListEndAction.STOP, files[:1])
+        _time_out(block)
+        assert not block.is_stopped
+        assert not block.is_paused
+
+
+class TestSaved:
+    def _saved(self, files, **settings):
+        PlaylistSettings().replace({})
+        video = Video(
+            uri=files[0],
+            file_positions={files[1]: 5000, "https://example.com/v": 7000},
+        )
+        return Playlist(grid_state=GridState(), videos=[video], **settings)
+
+    @pytest.mark.parametrize("is_saved", [True, False])
+    def test_as_the_position_is(self, files, is_saved):
+        playlist = self._saved(files, save_position=is_saved)
+
+        (read,) = Playlist.parse(playlist.dumps()).videos
+
+        assert read.file_positions == (
+            playlist.videos[0].file_positions if is_saved else {}
+        )
+
+    def test_found_again_where_the_folder_has_moved(self, files, tmp_path):
+        text = self._saved(files, save_position=True, save_paths_relative=True).dumps(
+            tmp_path
+        )
+        assert str(tmp_path.name) not in text
+
+        moved = tmp_path / "moved"
+        a, b = touch(moved, "a.mp4", "b.mp4")
+        (read,) = Playlist.parse(text, moved).videos
+
+        assert read.uri == a
+        assert read.file_positions == {b: 5000, "https://example.com/v": 7000}
+
+    def test_in_a_snapshot_too(self, files, tmp_path):
+        playlist = self._saved(files, save_paths_relative=True)
+        playlist.snapshots = {
+            1: Snapshot(grid_state=GridState(), videos=playlist.videos)
+        }
+
+        moved = tmp_path / "moved"
+        _, b = touch(moved, "a.mp4", "b.mp4")
+        read = Playlist.parse(playlist.dumps(tmp_path), moved)
+
+        assert read.snapshots[1].videos[0].file_positions == {
+            b: 5000,
+            "https://example.com/v": 7000,
+        }
+
+    def test_none_where_there_are_none(self, files):
+        playlist = Playlist(grid_state=GridState(), videos=[Video(uri=files[0])])
+        assert "file_positions" not in playlist.dumps()
+
+    def test_kept_by_a_cell_dragged_to_another_player(self, files):
+        video = Video(uri=files[0], file_positions={files[1]: 5000})
+        dragged = VideoBlockMime(id="1", video=video)
+
+        read = VideoBlockMime.model_validate_json(dragged.model_dump_json())
+
+        assert read.video.file_positions == {files[1]: 5000}

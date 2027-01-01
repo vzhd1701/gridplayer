@@ -98,6 +98,7 @@ ALSO_ON_MPV = (
     "picture",
     "pictures",
     "pixel_shape",
+    "play_time",
     "playback",
     "seek_sync_scrub",
     "short_loops",
