@@ -1528,6 +1528,7 @@ class VideoBlock(QWidget, VideoBlockParts):
 
         self.stream.switch_quality(snapshot.stream_quality)
         self.stream.set_reload_timer(snapshot.auto_reload_timer_min)
+        self.rotation.set_time(snapshot.play_time_sec)
 
         self._take_snapshot_params(snapshot)
         # the snapshot's offset on its bar

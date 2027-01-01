@@ -337,6 +337,7 @@ class Playlist(BaseModel):
             data = self._video_data(video)
             data["uri"] = _dump_uri(video.uri, relative, base_dir)
             _dump_dir_root(data, relative, base_dir)
+            _dump_file_positions(data, relative, base_dir)
             _dump_external_files(
                 data, "external_audio", video.external_audio, relative, base_dir
             )
@@ -467,6 +468,7 @@ class Playlist(BaseModel):
                 if uri is not None:
                     video_args["uri"] = _parsed_video_uri(video_args, base_dir)
                 _resolve_dir_root(video_args, base_dir)
+                _resolve_file_positions(video_args, base_dir)
                 _resolve_external_files(video_args, "external_audio", base_dir)
                 _resolve_file_selection(video_args, "audio_selection", base_dir)
                 _resolve_external_files(video_args, "external_subtitles", base_dir)
@@ -596,8 +598,6 @@ class Playlist(BaseModel):
 
         if not self._effective_flag("save_position", "playlist/save_position"):
             data.pop("current_position", None)
-            data.pop("file_positions", None)
-        if not video.file_positions:
             data.pop("file_positions", None)
         if not self._effective_flag("save_state", "playlist/save_state"):
             data.pop("playback_state", None)
@@ -1001,6 +1001,29 @@ def _resolve_dir_root(video_args: dict, base_dir: Path | None) -> None:
         video_args["dir_root"] = parse_uri(dir_root, base_dir)
 
 
+def _dump_file_positions(
+    video_data: dict, relative: bool, base_dir: Path | None
+) -> None:
+    """Write the files a cell left somewhere the way the video is written."""
+
+    positions = video_data.pop("file_positions", None)
+
+    if positions:
+        video_data["file_positions"] = {
+            _dump_uri(uri, relative, base_dir): position
+            for uri, position in positions.items()
+        }
+
+
+def _resolve_file_positions(video_args: dict, base_dir: Path | None) -> None:
+    positions = video_args.get("file_positions")
+
+    if isinstance(positions, dict):
+        video_args["file_positions"] = {
+            parse_uri(uri, base_dir): position for uri, position in positions.items()
+        }
+
+
 def _dump_file_selection(
     video_data: dict, key: str, relative: bool, base_dir: Path | None
 ) -> None:
@@ -1060,6 +1083,11 @@ def _resolve_snapshot_uris(
             if video.dir_root is not None:
                 video.dir_root = Path(parse_uri(str(video.dir_root), base_dir))
 
+            video.file_positions = {
+                parse_uri(str(uri), base_dir): position
+                for uri, position in video.file_positions.items()
+            }
+
             if video.external_audio:
                 video.external_audio = [
                     Path(parse_uri(str(file_path), base_dir))
@@ -1097,6 +1125,7 @@ def _relativize_snapshot_uris(
                 video["uri"] = _dump_uri(uri, relative, base_dir)
 
             _dump_dir_root(video, relative, base_dir)
+            _dump_file_positions(video, relative, base_dir)
 
             _dump_external_files(
                 video,

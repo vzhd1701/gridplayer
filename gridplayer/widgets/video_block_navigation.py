@@ -75,7 +75,7 @@ class NavigationControl(VideoBlockPart):
             tell=block.info_change.emit,
             tell_next=self._tell_once_loaded,
             stay=self._stay_on_file,
-            hold_end=block.ending.hold_for_questions,
+            hold_end=self._hold_end,
             open_elsewhere=self._files_open_elsewhere,
         )
         # a word to say once the next file is on show, the overlay being
@@ -225,8 +225,23 @@ class NavigationControl(VideoBlockPart):
             self._go_on()
 
     @property
+    def is_looking_for_next(self) -> bool:
+        """Its folders are being looked through for the video to go on to."""
+
+        return self._folder_navigator.is_waiting
+
+    def _hold_end(self) -> bool:
+        """Whether the video stays where it is for now, its folders looked
+        through for the next one since its end, or its time was up."""
+
+        if self._block.rotation.is_step_due:
+            return self._block.rotation.hold_step()
+
+        return self._block.ending.hold_for_questions()
+
+    @property
     def _is_next_on_its_way(self) -> bool:
-        return self._folder_navigator.is_waiting or self._block.is_file_let_go
+        return self.is_looking_for_next or self._block.is_file_let_go
 
     def note_asked(self, state: VideoInitialState) -> None:
         """The viewer asked for the video to play, or be paused or stopped:
@@ -848,10 +863,13 @@ class NavigationControl(VideoBlockPart):
         """No other file to go to. One deleted, and there again since, is
         opened, nothing else being on its way to the cell."""
 
+        # said once for each time it is asked for, not again and again
+        is_asked_by_time = self._block.rotation.take_stay()
+
         if self._is_going_on_from_deleted() and self._block.phase is CellPhase.WAITING:
             self._tell_once_loaded(why)
             self._block.opening.start()
-        else:
+        elif not is_asked_by_time:
             self._block.info_change.emit(why)
 
         self._deleted_key = None

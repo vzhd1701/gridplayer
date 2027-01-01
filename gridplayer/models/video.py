@@ -201,8 +201,10 @@ class Video(BaseModel):
     # how long each video is played before the next one takes its place, in
     # seconds; 0 to its end (see video_block_rotation.py)
     play_time_sec: int = session_field("video_defaults/play_time")
-    # where the files played for that time were left, by file_key
-    file_positions: dict[str, int] = Field(default_factory=dict)
+    # where the files and links played for that time were left
+    file_positions: dict[Path | str, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict
+    )
     # whether the next, previous or a random file is looked for in the
     # folders under the one they started in as well; see utils/media_lists/next_file.py
     is_dir_recursive: bool = session_field("video_defaults/dir_recursive")
@@ -376,6 +378,17 @@ class Video(BaseModel):
             return value
 
         return value if parse_aspect_ratio(value) is not None else ""
+
+    @field_validator("file_positions")
+    @classmethod
+    def _files_as_paths(cls, value: dict[Path | str, int]) -> dict[Path | str, int]:
+        """JSON has text for both: a file is looked up by its path, a link by
+        its text."""
+
+        return {
+            uri if isinstance(uri, Path) or "://" in uri else Path(uri): position
+            for uri, position in value.items()
+        }
 
     @field_validator("volume_max")
     @classmethod
