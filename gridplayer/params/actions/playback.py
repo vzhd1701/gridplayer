@@ -3,7 +3,7 @@
 from types import MappingProxyType
 
 from gridplayer.params.settings_fields import choices
-from gridplayer.params.static import PICTURE_TIMES_SEC, VideoEndAction
+from gridplayer.params.static import PICTURE_TIMES_SEC, PLAY_TIMES_SEC, VideoEndAction
 from gridplayer.utils import later
 from gridplayer.utils.command_helpers import AND, NOT
 
@@ -14,6 +14,15 @@ PICTURE_TIME_ITEMS = tuple(
         seconds,
     )
     for seconds in PICTURE_TIMES_SEC
+)
+
+# and the Play Each Video For menu's
+PLAY_TIME_ITEMS = tuple(
+    (
+        "playback.play_time." + (f"{seconds}_s" if seconds else "whole_video"),
+        seconds,
+    )
+    for seconds in PLAY_TIMES_SEC
 )
 
 PLAYBACK_ACTIONS = MappingProxyType(
@@ -192,6 +201,44 @@ PLAYBACK_ACTIONS = MappingProxyType(
             "icon": "empty",
             "show_if": "video_blocks.any_is_still",
             "func": "video_blocks.ask_picture_time",
+        },
+        **{
+            name: {
+                "title": later.choice(choices.play_times, seconds),
+                "icon": "empty",
+                "show_if": "active_block.is_navigable",
+                "func": ("active_block.do", "rotation.set_time", seconds),
+                "check_if": ("active_block.has_param", "play_time_sec", seconds),
+                "is_choice": True,
+            }
+            for name, seconds in PLAY_TIME_ITEMS
+        },
+        **{
+            f"{name}.all": {
+                "title": later.choice(choices.play_times, seconds),
+                "icon": "empty",
+                "show_if": "video_blocks.any_is_navigable",
+                "func": ("video_blocks.do", "rotation.set_time", seconds),
+                "check_if": ("video_blocks.all_have_param", "play_time_sec", seconds),
+                "is_choice": True,
+            }
+            for name, seconds in PLAY_TIME_ITEMS
+        },
+        "playback.play_time.other": {
+            "title": later.translate("Play Time", "Other…"),
+            "keymap_title": later.translate("Play Time", "Set Time"),
+            "icon": "empty",
+            "show_if": "active_block.is_navigable",
+            "func": ("active_block.do", "rotation.time_dialog"),
+            "check_if": ("active_block.ask", "rotation.is_time_other"),
+            "is_choice": True,
+        },
+        "playback.play_time.other.all": {
+            "title": later.translate("Play Time", "Other…"),
+            "keymap_title": later.translate("Play Time", "Set Time"),
+            "icon": "empty",
+            "show_if": "video_blocks.any_is_navigable",
+            "func": "video_blocks.ask_play_time",
         },
         "playback.when_finished.pause": {
             "title": later.translate("When Finished", "Pause At Start"),

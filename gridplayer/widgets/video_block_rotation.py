@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QElapsedTimer, QTimer
 
-from gridplayer.params.static import VideoEndAction
+from gridplayer.params.static import PLAY_TIMES_SEC, VideoEndAction
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 if TYPE_CHECKING:
@@ -112,6 +112,22 @@ class RotationControl(VideoBlockPart):
 
         if self._block.is_video_initialized:
             self.loaded()
+
+    def time_dialog(self) -> None:
+        seconds = self._block.ask(
+            lambda: self._block.ctx.dialogs.ask_play_time(
+                self._block.parent(), self._block.video_params.play_time_sec
+            ),
+            is_of_cell=True,
+        )
+
+        if seconds is not None:
+            self.set_time(seconds)
+
+    def is_time_other(self) -> bool:
+        """Played for a time the menu has no item for."""
+
+        return self._block.video_params.play_time_sec not in PLAY_TIMES_SEC
 
     def follow_pause(self) -> None:
         """Played or paused, by the viewer or by the app: the time left

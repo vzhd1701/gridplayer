@@ -223,6 +223,7 @@ class VideoBlocksManager(ManagerBase):
             "ask_audio_delay": self.cmd_set_audio_delay,
             "ask_list_fail_wait": self.cmd_set_list_fail_wait,
             "ask_picture_time": self.cmd_set_picture_time,
+            "ask_play_time": self.cmd_set_play_time,
             "ask_subtitle_delay": self.cmd_set_subtitle_delay,
             "set_seek_sync": self.choose_seek_sync_mode,
             "line_up_offsets": self.line_up_offsets,
@@ -409,6 +410,16 @@ class VideoBlocksManager(ManagerBase):
             return
 
         self._to_each("still.set_time", seconds)
+
+    def cmd_set_play_time(self) -> None:
+        seconds = self._ctx.dialogs.ask_play_time(
+            self.parent(), PlaylistSettings().get("video_defaults/play_time")
+        )
+
+        if seconds is None:
+            return
+
+        self._to_each("rotation.set_time", seconds)
 
     def cmd_set_subtitle_delay(self) -> None:
         # nothing to see it against while it is being set, so this one is

@@ -440,6 +440,7 @@ def _small_dialogs(window, parent, feature):
         lambda: PickTranslationDialog.get_language(languages, parent=parent),
     )
     window("picture-time", lambda: BlockDialogs().ask_picture_time(parent, 5))
+    window("play-time", lambda: BlockDialogs().ask_play_time(parent, 30))
 
     if feature is None:
         return

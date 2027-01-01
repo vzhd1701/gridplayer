@@ -22,7 +22,11 @@ def to_each(mocker):
             )
         manager = Mock(spec=VideoBlocksManager)
         manager._ctx = Mock(
-            dialogs=stand_in_dialogs(ask_fail_wait=answered, ask_picture_time=answered)
+            dialogs=stand_in_dialogs(
+                ask_fail_wait=answered,
+                ask_picture_time=answered,
+                ask_play_time=answered,
+            )
         )
         getattr(VideoBlocksManager, command)(manager)
         manager.dialogs = manager._ctx.dialogs
@@ -35,6 +39,7 @@ COMMANDS = {
     "cmd_set_audio_delay": "audio.set_delay",
     "cmd_set_subtitle_delay": "subtitles.set_delay",
     "cmd_set_picture_time": "still.set_time",
+    "cmd_set_play_time": "rotation.set_time",
     "cmd_set_list_fail_wait": "recovery.set_fail_wait",
 }
 
@@ -57,6 +62,7 @@ def test_cancelled_none_is(to_each, command):
     ("command", "ask", "setting", "value"),
     [
         ("cmd_set_picture_time", "ask_picture_time", "picture_time", 17),
+        ("cmd_set_play_time", "ask_play_time", "play_time", 45),
         ("cmd_set_list_fail_wait", "ask_fail_wait", "list_fail_wait", 19),
     ],
 )
