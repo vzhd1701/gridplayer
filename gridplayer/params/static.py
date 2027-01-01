@@ -533,8 +533,8 @@ MAX_PICTURE_TIME_SEC = 3600
 PICTURE_TIMES_SEC = (0, 3, 5, 10, 15, 30, 60)
 
 # how long each video is played before the next one, in seconds, at the most;
-# 0 plays it to its end
-MAX_PLAY_TIME_SEC = 86400
+# 0 plays it to its end; 23:59:59, as far as a time field goes
+MAX_PLAY_TIME_SEC = 24 * 3600 - 1
 # the times the menu offers, in seconds
 PLAY_TIMES_SEC = (0, 10, 20, 30, 60, 120, 300)
 

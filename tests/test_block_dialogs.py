@@ -6,7 +6,9 @@ from operator import attrgetter
 from unittest.mock import MagicMock
 
 import pytest
-from PyQt6.QtWidgets import QDialog, QFileDialog, QSpinBox
+from PyQt6.QtCore import QTime
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QDialog, QFileDialog, QLabel, QSpinBox, QTimeEdit
 
 from gridplayer.dialogs.block_dialogs import BlockDialogs
 from gridplayer.widgets.video_block import VideoBlock
@@ -65,7 +67,7 @@ def test_cancel_gives_none(name, monkeypatch):
 
 @pytest.mark.parametrize(
     "name",
-    ["ask_auto_reload", "ask_fail_wait", "ask_picture_time", "ask_play_time"],
+    ["ask_auto_reload", "ask_fail_wait", "ask_picture_time"],
 )
 def test_a_number_starts_at_the_one_given_and_0_has_a_name(name, monkeypatch):
     seen = []
@@ -83,6 +85,35 @@ def test_a_number_starts_at_the_one_given_and_0_has_a_name(name, monkeypatch):
     assert getattr(BlockDialogs(), name)(None, 7) == 0
     assert seen[0] == 7
     assert not seen[1].isdigit()
+
+
+def test_a_play_time_starts_at_the_one_given_and_says_what_0_is(monkeypatch):
+    seen = []
+
+    def accepted(dialog):
+        box = dialog.timebox
+        seen.append(box.text())
+        seen.extend(label.text() for label in dialog.findChildren(QLabel))
+        box.setTime(QTime(1, 2, 3))
+        return 1
+
+    monkeypatch.setattr(QDialog, "exec", accepted)
+
+    assert BlockDialogs().ask_play_time(None, 90) == 3723
+    assert seen == ["00:01:30", "00:00:00 = the whole video"]
+
+
+def test_a_play_time_is_typed_over_0(monkeypatch):
+    def typed(dialog):
+        dialog.show()
+        # as it is once the window has come up
+        dialog.timebox.setSelectedSection(QTimeEdit.Section.HourSection)
+        QTest.keyClicks(dialog.timebox, "000145")
+        return 1
+
+    monkeypatch.setattr(QDialog, "exec", typed)
+
+    assert BlockDialogs().ask_play_time(None, 0) == 105
 
 
 def _called(part_name, method):

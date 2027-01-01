@@ -25,7 +25,6 @@ from gridplayer.dialogs.sync_offset import SetSyncOffsetDialog
 from gridplayer.params.static import (
     MAX_LIST_FAIL_WAIT_SEC,
     MAX_PICTURE_TIME_SEC,
-    MAX_PLAY_TIME_SEC,
     MAX_RELOAD_MIN,
 )
 from gridplayer.utils.errors.video_errors import DetailRows, ShownError
@@ -131,14 +130,11 @@ class BlockDialogs:
         )
 
     def ask_play_time(self, parent: QWidget | None, seconds: int) -> int | None:
-        return self.ask_number(
+        return QCustomSpinboxTimeInput.get_seconds(
             parent,
-            translate("Play Time", "Play each video for (sec)"),
+            translate("Play Time", "Play each video for"),
             seconds,
-            at_least=0,
-            at_most=MAX_PLAY_TIME_SEC,
-            #: value of "Play each video for" at 0: a video plays to its end
-            special_text=translate("Play Time", "Whole video"),
+            hint=translate("Play Time", "00:00:00 = the whole video"),
         )
 
     # one video's own
