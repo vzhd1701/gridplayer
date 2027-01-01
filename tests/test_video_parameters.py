@@ -417,6 +417,35 @@ class TestTheValueBox:
 
         assert taken == [20]
 
+    @pytest.mark.parametrize("typed", ["10", "20"])
+    def test_typed_over_the_dash_and_enter_is_said_once(self, typed, delete_after):
+        box = delete_after(PictureValueBox("Gamma"))
+        box.set_values([10, 30])
+        taken = []
+        box.valueChanged.connect(taken.append)
+        box.selectAll()
+
+        QTest.keyClicks(box, typed)
+        assert taken == []
+        QTest.keyClick(box, Qt.Key.Key_Return)
+
+        assert taken == [int(typed)]
+        assert box.text() == f"+{typed}"
+
+    def test_typed_over_the_dash_and_cleared_says_nothing(self, delete_after):
+        box = delete_after(PictureValueBox("Gamma"))
+        box.set_values([10, 30])
+        taken = []
+        box.valueChanged.connect(taken.append)
+        box.selectAll()
+
+        QTest.keyClicks(box, "1")
+        QTest.keyClick(box, Qt.Key.Key_Backspace)
+        QTest.keyClick(box, Qt.Key.Key_Return)
+
+        assert taken == []
+        assert box.text() == MIXED_TEXT
+
     def test_the_dash_left_as_it_is_says_nothing(self):
         box = PictureValueBox("Gamma")
         box.set_values([10, 30])
