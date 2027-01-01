@@ -13,6 +13,7 @@ from gridplayer.params.static import ListEndAction, VideoEndAction, VideoInitial
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.utils.media_lists.next_file import ShuffleBag
 from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
 from tests.support.blocks import block_context, dummy_frame, stand_in_dialogs
@@ -208,6 +209,58 @@ def test_next_pressed_as_the_folders_are_looked_through_is_the_viewers(
     seek.assert_called_once()
 
 
+class TestAsTheFoldersAreLookedThrough:
+    @pytest.fixture
+    def finish(self, mocker):
+        return _scans_held(mocker)
+
+    @pytest.fixture
+    def middle(self, cell, files, finish):
+        """A cell on the second of three files, its folders not read yet."""
+
+        return cell(files[1], is_dir_recursive=True, is_playing=True)
+
+    @pytest.mark.parametrize("step", ["previous", "shuffle"])
+    def test_the_viewers_step_is_not_replaced(
+        self, middle, files, finish, mocker, step
+    ):
+        mocker.patch.object(ShuffleBag, "next", return_value=files[0])
+
+        getattr(middle.navigation, step)()
+        middle.rotation._time_out()
+        finish()
+
+        assert middle.video_params.uri == files[0]
+
+    def test_a_loop_set_keeps_the_video(self, middle, files, finish):
+        middle.rotation._time_out()
+        middle.loop.put(2000, 4000)
+        finish()
+
+        assert middle.video_params.uri == files[1]
+        assert middle.loop.start == 2000
+        assert not _is_counting(middle)
+
+        # the rest of its turn is for after the loop
+        middle.loop.reset()
+        wait_until(lambda: middle.video_params.uri == files[2])
+
+    @pytest.mark.parametrize("seconds", [0, 60])
+    def test_another_time_set_takes_the_step_back(self, middle, files, finish, seconds):
+        middle.rotation._time_out()
+        middle.rotation.set_time(seconds)
+        finish()
+
+        assert middle.video_params.uri == files[1]
+
+    def test_another_time_set_leaves_the_viewers_step(self, middle, files, finish):
+        middle.navigation.next()
+        middle.rotation.set_time(60)
+        finish()
+
+        assert middle.video_params.uri == files[2]
+
+
 class TestTheTimeCounts:
     def test_only_while_it_plays(self, cell):
         block = cell()
@@ -375,6 +428,17 @@ class TestTheEndOfAList:
         _time_out(block)
         assert not block.is_stopped
         assert not block.is_paused
+
+
+def test_the_others_of_a_list_all_gone_it_plays_on(listed, files, tmp_path):
+    gone = [tmp_path / f"gone{n}.mp4" for n in range(12)]
+    block = listed(ListEndAction.START_OVER, [*gone, files[0]])
+
+    block.rotation._time_out()
+
+    assert block.video_params.uri == files[0]
+    assert not block.is_error
+    assert not block.is_paused
 
 
 class TestSaved:

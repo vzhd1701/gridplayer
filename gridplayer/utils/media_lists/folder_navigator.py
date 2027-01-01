@@ -135,11 +135,13 @@ class FolderNavigator:
 
         self._take_step(step, scan, key, by=by, is_retry=is_retry)
 
-    def cancel(self) -> None:
+    def cancel(self, by: StepBy | None = None) -> None:
         """Take no step for a tree still being looked through: the viewer
-        did something else with the video meanwhile."""
+        did something else with the video meanwhile. by: only one asked for
+        so."""
 
-        self._pending = None
+        if self._pending is not None and by in {None, self._pending.by}:
+            self._pending = None
 
     def close(self) -> None:
         self._pending = None
