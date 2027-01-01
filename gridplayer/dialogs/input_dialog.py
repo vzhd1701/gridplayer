@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 from PyQt6.QtCore import Qt, QTime
 from PyQt6.QtWidgets import (
@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QLabel,
     QLayout,
     QLineEdit,
     QSpinBox,
@@ -227,5 +228,27 @@ class QCustomSpinboxTimeInput(QDialog):
 
         if dialog.exec():
             return abs(dialog.timebox.time().msecsTo(QTime(0, 0, 0)))
+
+        return None
+
+    @classmethod
+    def get_seconds(
+        cls, parent: QWidget | None, title: str, seconds: int, hint: str
+    ) -> int | None:
+        """How long, in whole seconds, None on Cancel. The hint under it says
+        what 0 is: named in the field itself, as a number's is, it couldn't be
+        typed over."""
+
+        dialog = cls(parent=parent)
+        dialog.setWindowTitle(title)
+
+        dialog.timebox.setDisplayFormat("hh:mm:ss")
+        dialog.timebox.setTime(QTime(0, 0).addSecs(seconds))
+
+        layout = cast("QVBoxLayout", dialog.layout())
+        layout.insertWidget(1, QLabel(hint, dialog))
+
+        if dialog.exec():
+            return QTime(0, 0).secsTo(dialog.timebox.time())
 
         return None
