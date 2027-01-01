@@ -22,6 +22,7 @@ ASKED = {
     "ask_auto_reload": (0,),
     "ask_fail_wait": (2,),
     "ask_picture_time": (5,),
+    "ask_play_time": (30,),
     "ask_video_name": ("Name", "file.mp4", (1, 2, 3)),
     "ask_bookmark_name": ("Goal", "Bookmark 1", None),
     "ask_subtitle_encoding": ("KOI8-R",),
@@ -42,6 +43,7 @@ CANCELLED = [
     ("stream", "adapt_delay_dialog", "set_adapt_delay"),
     ("stream", "reload_timer_dialog", "set_reload_timer"),
     ("still", "time_dialog", "set_time"),
+    ("rotation", "time_dialog", "set_time"),
     ("sync", "offset_dialog", "set_offset"),
     ("seek", "to_timecode", "_block.manual_seek"),
 ]
@@ -62,7 +64,8 @@ def test_cancel_gives_none(name, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "name", ["ask_auto_reload", "ask_fail_wait", "ask_picture_time"]
+    "name",
+    ["ask_auto_reload", "ask_fail_wait", "ask_picture_time", "ask_play_time"],
 )
 def test_a_number_starts_at_the_one_given_and_0_has_a_name(name, monkeypatch):
     seen = []

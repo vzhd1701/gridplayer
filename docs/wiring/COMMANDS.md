@@ -47,10 +47,11 @@ does   video_blocks.ask_audio_delay                 actions: func 1
 does   video_blocks.ask_auto_reload_timer           actions: func 1
 does   video_blocks.ask_list_fail_wait              actions: func 1
 does   video_blocks.ask_picture_time                actions: func 1
+does   video_blocks.ask_play_time                   actions: func 1
 does   video_blocks.ask_subtitle_delay              actions: func 1
 does   video_blocks.ask_timecode                    actions: func 1
 does   video_blocks.clear_offsets                   actions: func 1
-does   video_blocks.do                              actions: func 171
+does   video_blocks.do                              actions: func 178
 does   video_blocks.line_up_offsets                 actions: func 1
 does   video_blocks.pause                           actions: func 1
 does   video_blocks.play                            actions: func 1
@@ -67,7 +68,7 @@ does   video_blocks.toggle_overlay_off              actions: func 1
 does   video_blocks.toggle_pause_sync               actions: func 1
 does   video_blocks.toggle_rate_sync                actions: func 1
 does   video_blocks.toggle_view_sync                actions: func 1
-asks   video_blocks.all_have_param                  actions: check_if 50
+asks   video_blocks.all_have_param                  actions: check_if 57
 asks   video_blocks.any_has_audio                   actions: show_if 44
 asks   video_blocks.any_has_bookmarks               actions: show_if 2
 asks   video_blocks.any_has_chapters                actions: show_if 3
@@ -76,7 +77,7 @@ asks   video_blocks.any_has_video                   actions: show_if 65
 asks   video_blocks.any_is_initialized              actions: show_if 1
 asks   video_blocks.any_is_live                     actions: show_if 1
 asks   video_blocks.any_is_local_file               actions: show_if 7
-asks   video_blocks.any_is_navigable                actions: show_if 6
+asks   video_blocks.any_is_navigable                actions: show_if 14
 asks   video_blocks.any_is_picture                  actions: show_if 2
 asks   video_blocks.any_is_playable                 actions: show_if 2
 asks   video_blocks.any_is_playable_not_live        actions: show_if 4
@@ -421,10 +422,10 @@ calls  make_list_for          video_parameters
 `ActiveBlockManager`
 
 ```text
-does   active_block.do                           actions: func 226 · menus: active_block
+does   active_block.do                           actions: func 234 · menus: active_block
 does   active_block.next                         actions: func 1
 does   active_block.previous                     actions: func 1
-asks   active_block.ask                          actions: check_if 4, value_getter 6 · menus: active_block
+asks   active_block.ask                          actions: check_if 5, value_getter 6 · menus: active_block
 asks   active_block.can_deinterlace              actions: enable_if 10
 asks   active_block.can_have_audio_effect        actions: enable_if 24
 asks   active_block.can_reach_bookmark           menus: active_block
@@ -437,7 +438,7 @@ asks   active_block.has_bookmarks                actions: show_if 3 · menus: ac
 asks   active_block.has_chapters                 actions: show_if 4 · menus: active_block
 asks   active_block.has_list_aspect_ratio        actions: show_if 1
 asks   active_block.has_list_crop_ratio          actions: show_if 1
-asks   active_block.has_param                    actions: check_if 119, show_if 2, toggle 2 · menus: active_block
+asks   active_block.has_param                    actions: check_if 126, show_if 2, toggle 2 · menus: active_block
 asks   active_block.has_subtitles                actions: show_if 4
 asks   active_block.has_video                    actions: show_if 90
 asks   active_block.is_aspect_ratio_default      actions: check_if 1
@@ -458,7 +459,7 @@ asks   active_block.is_initialized               actions: show_if 3 · menus: ac
 asks   active_block.is_live                      actions: show_if 5
 asks   active_block.is_local_file                actions: show_if 6 · menus: active_block
 asks   active_block.is_multistream               actions: show_if 1 · menus: active_block
-asks   active_block.is_navigable                 actions: show_if 6
+asks   active_block.is_navigable                 actions: show_if 14
 asks   active_block.is_pausable                  actions: show_if 1
 asks   active_block.is_picture                   actions: show_if 2
 asks   active_block.is_playable                  actions: show_if 5

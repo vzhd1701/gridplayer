@@ -6,7 +6,7 @@ from typing import Any
 from gridplayer.params.action_ids import ratio_id, template_id
 from gridplayer.params.actions import ACTIONS
 from gridplayer.params.actions.audio import EQUALIZER_ITEMS, LEVELLING_ITEMS
-from gridplayer.params.actions.playback import PICTURE_TIME_ITEMS
+from gridplayer.params.actions.playback import PICTURE_TIME_ITEMS, PLAY_TIME_ITEMS
 from gridplayer.params.static import (
     ASPECT_RATIO_PRESETS,
     CROP_RATIO_PRESETS,
@@ -46,6 +46,10 @@ SUBMENUS: MappingProxyType[str, dict[str, Any]] = MappingProxyType(
         "When Finished": {
             "title": later.translate("Actions", "When Finished"),
             "icon": "playback-finish",
+        },
+        "Play Each Video For": {
+            "title": later.translate("Play Time", "Play Each Video For"),
+            "icon": "play-time",
         },
         "Show Pictures For": {
             "title": later.translate("Show Pictures For", "Show Pictures For"),
@@ -560,6 +564,12 @@ SECTIONS = MappingProxyType(
                     "playback.when_finished.close",
                 ),
                 (
+                    "Play Each Video For",
+                    *(name for name, _ in PLAY_TIME_ITEMS),
+                    "---",
+                    "playback.play_time.other",
+                ),
+                (
                     "Show Pictures For",
                     *(name for name, _ in PICTURE_TIME_ITEMS),
                     "---",
@@ -887,6 +897,12 @@ SECTIONS = MappingProxyType(
                         "playback.when_finished.pause.all",
                         "playback.when_finished.stop.all",
                         "playback.when_finished.close.all",
+                    ),
+                    (
+                        "Play Each Video For",
+                        *(f"{name}.all" for name, _ in PLAY_TIME_ITEMS),
+                        "---",
+                        "playback.play_time.other.all",
                     ),
                     (
                         "Show Pictures For",

@@ -15,7 +15,7 @@ from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
 from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.video_block_bookmarker import Bookmarker
-from tests.support.blocks import block_context, dummy_frame
+from tests.support.blocks import block_context, dummy_frame, stand_in_dialogs
 from tests.support.files import touch
 from tests.support.qt import wait_until
 
@@ -238,6 +238,17 @@ class TestTheTimeCounts:
 
         block.adopt_defaults({"play_time_sec": 0})
         assert block.rotation.left_ms is None
+
+    def test_from_the_start_with_one_typed_in(self, cell):
+        context = block_context(dialogs=stand_in_dialogs(ask_play_time=45))
+        block = cell(context=context, is_playing=True)
+        assert not block.rotation.is_time_other()
+
+        block.rotation.time_dialog()
+
+        assert block.video_params.play_time_sec == 45
+        assert block.rotation.left_ms > 10000
+        assert block.rotation.is_time_other()
 
     def test_by_what_a_snapshot_says(self, cell):
         block = cell(play_time_sec=0, is_playing=True)

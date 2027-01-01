@@ -1,4 +1,4 @@
-"""Each video played for a set time, then the next: along a folder, each going on from
+"""Each video played for a set time, chosen in the menu, then the next: along a folder, each going on from
 where it was left, after the playlist is opened again too; off a live stream on a list;
 and not while it is paused by the app, looped, or asked about, nor put off by reloads."""
 
@@ -29,6 +29,7 @@ def scenario(d):
     d.open(_folder(d) / "a.mp4")
     d.wait_for_cell("a.mp4")
 
+    d.part(_from_the_menu)
     d.part(_through_the_folder)
     d.part(_opened_again)
     d.part(_minimized)
@@ -61,6 +62,18 @@ def _begin(d, name="a.mp4"):
     cell.video_params.file_positions = {}
     cell.rotation.set_time(PLAY_S)
     return cell
+
+
+def _from_the_menu(d):
+    (cell,) = d.cells
+
+    d.act(cell, "playback.play_time.30_s")
+    d.check("30 seconds", cell.video_params.play_time_sec == 30)
+    d.check_soon("they count", lambda: cell.rotation.left_ms < 30_000)
+
+    d.act(cell, "playback.play_time.whole_video.all")
+    d.check("the whole video, for all", cell.video_params.play_time_sec == 0)
+    d.check("nothing counts", cell.rotation.left_ms is None)
 
 
 def _through_the_folder(d):

@@ -281,6 +281,21 @@ def picture_times() -> dict:
     }
 
 
+def play_times() -> dict:
+    """The menu's Play Each Video For choices, by seconds."""
+
+    return {
+        #: a choice of "Play Each Video For": a video plays to its end
+        0: translate("Play Time", "Whole Video"),
+        10: translate("Play Time", "10 Seconds"),
+        20: translate("Play Time", "20 Seconds"),
+        30: translate("Play Time", "30 Seconds"),
+        60: translate("Play Time", "1 Minute"),
+        120: translate("Play Time", "2 Minutes"),
+        300: translate("Play Time", "5 Minutes"),
+    }
+
+
 def grid_crops() -> dict:
     return {
         0: translate("Allow Cropping", "Off"),
