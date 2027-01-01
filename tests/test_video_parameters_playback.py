@@ -40,7 +40,7 @@ from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.utils.video.step_sizes import seek_step_label
 from gridplayer.widgets.video_block_ending import EndingControl
 from gridplayer.widgets.video_block_loop import LoopControl
-from tests.support.blocks import Cells
+from tests.support.blocks import Cells, stand_in_dialogs
 from tests.support.parameters_window import (
     ParametersCell,
     add_playback,
@@ -1055,6 +1055,14 @@ class TestLoop:
         assert (params.loop_end, params.is_start_random) == (None, False)
 
 
+def _pick_last(box):
+    """The last of a list's choices, as the viewer picks it."""
+
+    last = box.count() - 1
+    box.setCurrentIndex(last)
+    box.activated.emit(last)
+
+
 class TestSource:
     def test_a_list_s_end_and_failures(self, mixed):
         manager, blocks = mixed
@@ -1068,6 +1076,93 @@ class TestSource:
         assert list_params.list_end_action == ListEndAction.STOP
         # only the list's
         assert blocks[0].video_params.list_end_action != ListEndAction.STOP
+
+    def test_a_play_time_for_those_with_others_to_go_on_to(self, mixed):
+        manager, blocks = mixed
+        page = _page(manager)
+        pick(manager, *blocks)
+
+        page.play_time_box.chosen.emit(60)
+
+        # not for the live stream off a list
+        assert [b.video_params.play_time_sec for b in blocks] == [60, 60, 0]
+        manager.undo()
+        assert [b.video_params.play_time_sec for b in blocks] == [0, 0, 0]
+
+        pick(manager, blocks[2])
+        assert not page.play_time_box.isEnabled()
+
+    def test_different_play_times(self, mixed):
+        manager, blocks = mixed
+        page = _page(manager)
+        blocks[0].video_params.play_time_sec = 30
+        pick(manager, *blocks)
+
+        # a dash
+        assert page.play_time_box.currentIndex() == -1
+
+        pick(manager, blocks[0])
+        assert page.play_time_box.currentText() == "30 seconds"
+
+    def test_a_play_time_of_its_own(self, mixed):
+        manager, blocks = mixed
+        box = _page(manager).play_time_box
+        blocks[0].video_params.play_time_sec = 105
+        pick(manager, blocks[0])
+
+        assert box.currentText() == "1:45"
+        texts = [box.itemText(n) for n in range(box.count())]
+        assert texts == [
+            "Whole video",
+            "10 seconds",
+            "20 seconds",
+            "30 seconds",
+            "1 minute",
+            "1:45",
+            "2 minutes",
+            "5 minutes",
+            "",
+            "Other…",
+        ]
+
+        # of the others, gone again
+        pick(manager, blocks[1])
+        assert box.findText("1:45") == -1
+
+    def test_another_play_time_asked_for(self, mixed):
+        manager, blocks = mixed
+        box = _page(manager).play_time_box
+        blocks[0].video_params.play_time_sec = 30
+        pick(manager, *blocks)
+        manager._ctx.dialogs = stand_in_dialogs(ask_play_time=105)
+
+        _pick_last(box)
+
+        manager._ctx.dialogs.ask_play_time.assert_called_once_with(manager._window, 30)
+        assert [b.video_params.play_time_sec for b in blocks] == [105, 105, 0]
+        assert box.currentText() == "1:45"
+
+    def test_another_play_time_cancelled(self, mixed):
+        manager, blocks = mixed
+        box = _page(manager).play_time_box
+        pick(manager, blocks[0])
+        manager._ctx.dialogs = stand_in_dialogs()
+
+        _pick_last(box)
+
+        assert blocks[0].video_params.play_time_sec == 0
+        # not left at "Other…"
+        assert box.currentText() == "Whole video"
+
+    def test_the_play_time_reset(self, mixed):
+        manager, blocks = mixed
+        PlaylistSettings().set("video_defaults/play_time", 20)
+        blocks[0].video_params.play_time_sec = 30
+        pick(manager, blocks[0])
+
+        _page(manager).card_resets["source"].click()
+
+        assert blocks[0].video_params.play_time_sec == 20
 
     def test_a_stream_s_network_error(self, mixed):
         manager, blocks = mixed
@@ -1136,6 +1231,7 @@ class TestCopy:
         params = blocks[0].video_params
         params.rate = 2.0
         params.end_action = VideoEndAction.CLOSE
+        params.play_time_sec = 90
         params.loop_start = 5000
         manager._copy()
 
@@ -1148,6 +1244,7 @@ class TestCopy:
             VideoEndAction.CLOSE,
             VideoEndAction.LOOP_FILE,
         ]
+        assert [b.video_params.play_time_sec for b in blocks[1:]] == [90, 0]
         # not the loop: one file's
         assert blocks[1].video_params.loop_start is None
 

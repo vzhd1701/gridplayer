@@ -41,6 +41,7 @@ class PlayState(NamedTuple):
 
     rate: float
     end_action: VideoEndAction
+    play_time_sec: int
     is_dir_recursive: bool
     is_start_random: bool
     loop_start: int | None
@@ -58,6 +59,7 @@ PLAY_CARDS = {
     "loop": ("loop_start", "loop_end", "is_start_random"),
     "source": (
         "end_action",
+        "play_time_sec",
         "is_dir_recursive",
         "list_end_action",
         "list_fail_action",
@@ -84,6 +86,7 @@ def new_video_play() -> PlayState:
     return PlayState(
         rate=settings.get("video_defaults/rate"),
         end_action=settings.get("video_defaults/end_action"),
+        play_time_sec=settings.get("video_defaults/play_time"),
         is_dir_recursive=settings.get("video_defaults/dir_recursive"),
         is_start_random=settings.get("video_defaults/random_loop"),
         loop_start=None,
@@ -124,6 +127,8 @@ def set_play_of(
         set_rate(block, value, is_synced)
     elif name == "end_action":
         block.ending.set_action(value)
+    elif name == "play_time_sec":
+        block.rotation.set_time(value)
     elif name == "is_dir_recursive":
         block.navigation.set_dir_recursive(value)
     elif name == "is_start_random":
@@ -248,6 +253,9 @@ def playback_picked(
         times=[(block.time or 0, block.video_driver.length or 0) for block in not_live],
         end_action=[block.video_params.end_action for block in ending],
         end_choices=[action for action in VideoEndAction if action in any_ends],
+        play_time=[
+            block.video_params.play_time_sec for block in blocks if block.is_navigable
+        ],
         recursive=[block.video_params.is_dir_recursive for block in folders],
         has_chapters=any(has_chapters(block) for block in blocks),
         bookmarks=len(
@@ -389,7 +397,12 @@ UNDONE = frozenset(
 )
 # what a slider or a number box sets, one change as it moves
 PLAY_NUMBERS = frozenset(
-    {"rate", "list_fail_wait_sec", "network_retry_times", "auto_reload_timer_min"}
+    {
+        "rate",
+        "list_fail_wait_sec",
+        "network_retry_times",
+        "auto_reload_timer_min",
+    }
 )
 # the moves the others follow where seeks are synced: made once then
 SEEK_MOVES = frozenset(
@@ -445,7 +458,7 @@ def change_play(block: VideoBlock, name: str, value: Any) -> None:
 def applies(block: VideoBlock, name: str, value: object = None) -> bool:
     """Whether this of the tab is a video's to set: the speed and the loop
     one neither live nor a still (loaded or not), When finished (this one of its choices, given) as the
-    menu has it, the subfolders a local file's not on a list, a list's
+    menu has it, the play time one with others to go on to, the subfolders a local file's not on a list, a list's
     settings one playing a list, a network error one over the network, an
     auto reload a live one, and where it is one where it has loaded."""
 
@@ -456,6 +469,8 @@ def applies(block: VideoBlock, name: str, value: object = None) -> bool:
         return block.is_seekable
     if name in {"loop_start_now", "loop_end_now", "loop_chapter"}:
         return is_seekable(block)
+    if name == "play_time_sec":
+        return block.is_navigable
     if name == "is_dir_recursive":
         return block.is_local_file and block.media_list is None
     if name in {"list_end_action", "list_fail_action", "list_fail_wait_sec"}:

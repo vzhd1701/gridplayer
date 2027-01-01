@@ -234,6 +234,9 @@ def add_playback(
     block.ending = SimpleNamespace(
         set_action=lambda action: setattr(params, "end_action", action)
     )
+    block.rotation = SimpleNamespace(
+        set_time=lambda sec: setattr(params, "play_time_sec", sec)
+    )
     # what was asked as the menu asks it, (command, *args)
     block.seeks = []
     block.manual_seek = lambda command, *args: block.seeks.append((command, *args))

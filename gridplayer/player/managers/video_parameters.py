@@ -270,7 +270,7 @@ SUBTITLE_NUMBERS = frozenset({"subtitle_delay_ms", "subtitle_size", "subtitle_ma
 # ...and of its playback (PlayState): not the loop's times, one file's
 PLAY_GROUP_FIELDS = {
     SPEED: ("rate",),
-    FINISHED: ("end_action", "is_dir_recursive"),
+    FINISHED: ("end_action", "play_time_sec", "is_dir_recursive"),
     RANDOM_START: ("is_start_random",),
     LIST: ("list_end_action", "list_fail_action", "list_fail_wait_sec"),
     NETWORK: (
@@ -1058,6 +1058,8 @@ class VideoParametersManager(ManagerBase):
             is_paused = is_any_playing(blocks)
             for block in blocks:
                 set_paused(block, is_paused)
+        elif name == "ask_play_time":
+            self._ask_play_time()
         elif name in UNDONE:
             targets = change_targets(blocks, name, value)
             ids = tuple(block.video_id for block in targets)
@@ -1084,6 +1086,20 @@ class VideoParametersManager(ManagerBase):
             do_playback(blocks[0], name, value, window=self._window)
 
         self._show_picked()
+
+    def _ask_play_time(self) -> None:
+        """Another play time than the choices there are, typed in, from the
+        one of the first video picked that has one."""
+
+        blocks = change_targets(self._picked_blocks(), "play_time_sec")
+        if not blocks:
+            return
+
+        seconds = self._ctx.dialogs.ask_play_time(
+            self._window, blocks[0].video_params.play_time_sec
+        )
+        if seconds is not None:
+            self._set_playback("play_time_sec", seconds)
 
     def _copy(self) -> None:
         """All of one video's settings: what to give is asked as they are."""
