@@ -19,6 +19,7 @@ from gridplayer.params.static import (
 from gridplayer.playlist_settings import PlaylistSettings
 from gridplayer.settings import Settings
 from gridplayer.utils.media_lists.folder_index import FolderIndex, folder_index
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.widgets.cell_hold import CellHold
 from gridplayer.widgets.cell_phase import CellPhase
 from tests.support.blocks import block_context, dummy_frame
@@ -269,25 +270,25 @@ class TestWhileTheTreeIsLookedThrough:
         self, make_block, tree, held_scans, action
     ):
         block = make_block(tree / "a.mp4", is_dir_recursive=True)
-        block.navigation.next(is_end=True)
+        block.navigation.next(by=StepBy.END)
 
         action(block)
         held_scans.finish()
 
         assert _uri(block) == tree / "a.mp4"
 
-    @pytest.mark.parametrize("is_end", [False, True])
+    @pytest.mark.parametrize("by", [StepBy.VIEWER, StepBy.END])
     @pytest.mark.parametrize(
         ("asked", "is_paused"),
         [([True], True), ([True, False], False), ([False, True], True)],
         ids=["paused", "paused and played", "played and paused"],
     )
     def test_what_was_asked_meanwhile_is_said_of_the_next_one(
-        self, make_block, tree, held_scans, is_end, asked, is_paused
+        self, make_block, tree, held_scans, by, asked, is_paused
     ):
         block = make_block(tree / "a.mp4", is_dir_recursive=True)
         block.set_pause(False)
-        block.navigation.next(is_end=is_end)
+        block.navigation.next(by=by)
 
         for paused in asked:
             block.set_pause(paused)
@@ -466,7 +467,7 @@ class TestWhileTheTreeIsLookedThrough:
         self, make_block, tree, held_scans
     ):
         block = make_block(tree / "a.mp4", is_dir_recursive=True)
-        block.navigation.next(is_end=True)
+        block.navigation.next(by=StepBy.END)
 
         block.bookmarker._is_editing_one = True
         held_scans.finish()

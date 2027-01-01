@@ -34,6 +34,16 @@ class FolderStep(Enum):
     BACK = auto()
 
 
+class StepBy(Enum):
+    """Who asks for a step."""
+
+    VIEWER = auto()
+    # the video, come to its end
+    END = auto()
+    # its play time, up: see RotationControl
+    TIME = auto()
+
+
 def scan_rules() -> ScanRules:
     """How a folder and the folders in it are read, as the playlist says."""
 
@@ -53,8 +63,7 @@ class _PendingStep(NamedTuple):
     step: FolderStep
     # the file it was asked from, to know it is still the one playing
     uri: Path
-    # asked for by the end of the video, rather than by the viewer
-    is_end: bool
+    by: StepBy
 
 
 class FolderNavigator:
@@ -69,15 +78,16 @@ class FolderNavigator:
     def __init__(
         self,
         video: Callable[[], Video | None],
-        switch: Callable[[Path | None], None],
+        switch: Callable[[Path | None, StepBy], None],
         tell: Callable[[str], None],
         tell_next: Callable[[str], None],
-        stay: Callable[[str], None],
-        hold_end: Callable[[], bool],
+        stay: Callable[[str, StepBy], None],
+        hold_end: Callable[[StepBy], bool],
         open_elsewhere: Callable[[], Iterable[Path]],
     ) -> None:
         # the video playing now, and what to do with the file found for it:
-        # put it in its place, None where there is none
+        # put it in its place, None where there is none; told who asked, as
+        # those below are
         self._video = video
         self._switch = switch
         # a word on the cell's overlay, now or once the next file shows
@@ -85,7 +95,7 @@ class FolderNavigator:
         self._tell_next = tell_next
         # nothing to go to, and why: the video stays where it is
         self._stay = stay
-        # for a step the end of the video asked for, taken late: hold the
+        # for a step the viewer didn't ask for, taken late: hold the
         # video where it is instead if it is to stay, and say whether it did
         self._hold_end = hold_end
         # the files the other cells have open
@@ -104,7 +114,7 @@ class FolderNavigator:
         return self._pending is not None
 
     def step(
-        self, step: FolderStep, is_end: bool = False, is_retry: bool = False
+        self, step: FolderStep, by: StepBy = StepBy.VIEWER, is_retry: bool = False
     ) -> None:
         video, file = self._playing()
         key = self._scan_key(video, file)
@@ -113,17 +123,17 @@ class FolderNavigator:
 
         if not key.is_recursive:
             scan = scan_folder(key.root, is_recursive=False, rules=key.rules)
-            self._take_step(step, scan, key, is_end=is_end, is_retry=True)
+            self._take_step(step, scan, key, by=by, is_retry=True)
             return
 
         scan = folder_index().lookup(key)
 
         if scan is None:
-            self._pending = _PendingStep(key=key, step=step, uri=file, is_end=is_end)
+            self._pending = _PendingStep(key=key, step=step, uri=file, by=by)
             self._tell(translate("Folder Navigation", "Scanning folders…"))
             return
 
-        self._take_step(step, scan, key, is_end=is_end, is_retry=is_retry)
+        self._take_step(step, scan, key, by=by, is_retry=is_retry)
 
     def cancel(self) -> None:
         """Take no step for a tree still being looked through: the viewer
@@ -192,18 +202,18 @@ class FolderNavigator:
         # a question asked about it since the video came to its end, or its
         # bookmarks being edited, keeps it where it is, as it would have had it
         # been open at the end
-        if pending.is_end and self._hold_end():
+        if pending.by is not StepBy.VIEWER and self._hold_end(pending.by):
             return
 
         # just looked through, so no use looking through it again
-        self._take_step(pending.step, scan, key, is_end=pending.is_end, is_retry=True)
+        self._take_step(pending.step, scan, key, by=pending.by, is_retry=True)
 
     def _take_step(
         self,
         step: FolderStep,
         scan: FolderScan,
         key: ScanKey,
-        is_end: bool,
+        by: StepBy,
         is_retry: bool,
     ) -> None:
         if scan.is_truncated and key != self._truncation_told:
@@ -240,15 +250,17 @@ class FolderNavigator:
         # a tree looked through a while ago, and gone through since
         if new_video is None and not is_retry:
             folder_index().forget(key)
-            self.step(step, is_end=is_end, is_retry=True)
+            self.step(step, by=by, is_retry=True)
             return
 
         # none of the kinds picked, beside the one playing: it stays
         if new_video is None and current.is_file():
-            self._stay(translate("Folder Navigation", "No other files to play here"))
+            self._stay(
+                translate("Folder Navigation", "No other files to play here"), by
+            )
             return
 
-        self._switch(new_video)
+        self._switch(new_video, by)
 
     def _files_to_avoid(self) -> set[Path]:
         if not PlaylistSettings().get("playlist/shuffle_avoid_open"):

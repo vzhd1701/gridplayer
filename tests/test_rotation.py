@@ -72,6 +72,22 @@ def _time_out(block):
     wait_until(lambda: block.is_video_initialized or block.is_stopped)
 
 
+def _scans_held(mocker):
+    """Folders looked through only once told to be."""
+
+    scans = []
+    mocker.patch.object(
+        FolderIndex, "_start_scan", lambda _index, key: scans.append(key)
+    )
+
+    def _finish():
+        index = folder_index()
+        for key in scans:
+            index._on_scanned("", index._scan(key), None)
+
+    return _finish
+
+
 def _play(block, is_playing=True):
     block.set_pause(not is_playing)
     wait_until(lambda: block.is_paused is not is_playing)
@@ -176,6 +192,22 @@ def test_the_only_one_of_its_kind_plays_on_in_silence(cell, tmp_path):
     assert block.notices == []
 
 
+def test_next_pressed_as_the_folders_are_looked_through_is_the_viewers(
+    cell, tmp_path, mocker
+):
+    finish = _scans_held(mocker)
+    (only,) = touch(tmp_path / "one", "a.mp4")
+    block = cell(only, is_dir_recursive=True)
+    seek = mocker.patch.object(block.seek, "to_loop_start")
+
+    _time_out(block)
+    block.navigation.next()
+    finish()
+
+    # started over, as ever: the time's own step would leave it playing on
+    seek.assert_called_once()
+
+
 class TestTheTimeCounts:
     def test_only_while_it_plays(self, cell):
         block = cell()
@@ -202,7 +234,7 @@ class TestTheTimeCounts:
 
     def test_on_through_a_reload(self, cell):
         block = cell(is_playing=True)
-        block.rotation._left_ms = 4000
+        block.rotation._countdown.put(4000)
 
         block.reload()
         wait_until(lambda: block.is_video_initialized)
@@ -211,7 +243,7 @@ class TestTheTimeCounts:
 
     def test_from_the_start_for_the_next(self, cell):
         block = cell(is_playing=True)
-        block.rotation._left_ms = 4000
+        block.rotation._countdown.put(4000)
 
         block.navigation.next()
         wait_until(lambda: block.is_video_initialized)
@@ -220,7 +252,7 @@ class TestTheTimeCounts:
 
     def test_from_the_start_once_stopped(self, cell):
         block = cell(is_playing=True)
-        block.rotation._left_ms = 4000
+        block.rotation._countdown.put(4000)
 
         block.stop_playback()
         assert block.rotation.left_ms is None
@@ -280,6 +312,8 @@ class TestAQuestion:
     def asked(self, request, mocker):
         """Something open about the video, till told it is done."""
 
+        mocker.patch("gridplayer.widgets.video_block_rotation._TRY_AGAIN_MS", 50)
+
         def _ask(block):
             if request.param == "question":
                 block._questions += 1
@@ -305,19 +339,13 @@ class TestAQuestion:
     def test_holds_it_as_its_folders_are_looked_through(
         self, cell, files, asked, mocker
     ):
-        scans = []
-        mocker.patch.object(
-            FolderIndex, "_start_scan", lambda _index, key: scans.append(key)
-        )
+        finish = _scans_held(mocker)
         block = cell(is_dir_recursive=True, is_playing=True)
 
         _time_out(block)
-        assert block.rotation.is_step_due
         answer = asked(block)
 
-        index = folder_index()
-        for key in scans:
-            index._on_scanned("", index._scan(key), None)
+        finish()
         assert block.video_params.uri == files[0]
         assert not block.is_paused
 
@@ -336,9 +364,6 @@ class TestTheEndOfAList:
         _time_out(block)
         wait_until(lambda: block.is_paused)
         assert block.video_params.uri == files[-1]
-
-        # the step is over with: Next is the viewer's
-        assert not block.rotation.is_step_due
 
     def test_stops(self, listed):
         block = listed(ListEndAction.STOP)

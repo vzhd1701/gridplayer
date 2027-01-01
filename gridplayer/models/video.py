@@ -15,7 +15,7 @@ from gridplayer.models.audio_selection import (
     AudioSelection,
 )
 from gridplayer.models.bookmark import Bookmark
-from gridplayer.models.media_list import HttpHeaders, file_name_of
+from gridplayer.models.media_list import HttpHeaders, as_path, file_name_of
 from gridplayer.models.setting_defaults import session_field, video_default
 from gridplayer.models.subtitle_selection import (
     SubtitleDefault,
@@ -385,10 +385,7 @@ class Video(BaseModel):
         """JSON has text for both: a file is looked up by its path, a link by
         its text."""
 
-        return {
-            uri if isinstance(uri, Path) or "://" in uri else Path(uri): position
-            for uri, position in value.items()
-        }
+        return {as_path(uri): position for uri, position in value.items()}
 
     @field_validator("volume_max")
     @classmethod

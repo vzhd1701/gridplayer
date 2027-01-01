@@ -577,7 +577,7 @@ class PictureValueBox(QSpinBox):
         super().__init__(parent)
 
         self._is_mixed = False
-        # a value typed over the dash, not taken yet
+        # a value is typed over the dash they have then
         self._is_dash_typed_over = False
         # which way from as it is, where there are two ways
         self._is_signed = minimum < 0 if is_signed is None else is_signed
@@ -620,20 +620,18 @@ class PictureValueBox(QSpinBox):
 
     def _took_value(self) -> None:
         self._is_mixed = False
-        self._is_dash_typed_over = False
 
     def _typed(self, text: str) -> None:
-        """A value typed over the dash is the box's from then on: Enter would
-        put the dash back otherwise, before it is taken. Cleared again, the
-        dash stays."""
+        """A value typed over the dash stays shown as Enter is pressed, for it to
+        be taken then; cleared again, the dash is back."""
 
-        if not (self._is_mixed or self._is_dash_typed_over):
-            return
+        self._is_dash_typed_over = (
+            self.hasAcceptableInput() and text.strip() != MIXED_TEXT
+        )
 
-        state, _text, _pos = self.validate(text, len(text))
-        is_value = state == QValidator.State.Acceptable and text.strip() != MIXED_TEXT
-        self._is_mixed = not is_value
-        self._is_dash_typed_over = is_value
+    @property
+    def _is_dash_shown(self) -> bool:
+        return self._is_mixed and not self._is_dash_typed_over
 
     def _took_typed(self) -> None:
         """The first video's value typed over the dash: no change of the
@@ -641,10 +639,7 @@ class PictureValueBox(QSpinBox):
 
         Typed and taken, it follows the slider again (set_values)."""
 
-        is_typed_over = self._is_dash_typed_over or (
-            self._is_mixed and self.lineEdit().text().strip() not in ("", MIXED_TEXT)
-        )
-        if is_typed_over:
+        if self._is_mixed and self.lineEdit().text().strip() not in ("", MIXED_TEXT):
             self._is_mixed = False
             self.interpretText()
             self.lineEdit().setText(self.textFromValue(self.value()))
@@ -691,7 +686,7 @@ class PictureValueBox(QSpinBox):
         return number_text(offset, decimals, is_signed=True) + unit
 
     def textFromValue(self, value: int) -> str:
-        if self._is_mixed:
+        if self._is_dash_shown:
             return MIXED_TEXT
 
         return number_text(value, self._decimals, self._is_signed) + self._unit
@@ -753,7 +748,7 @@ class TimeValueBox(PictureValueBox):
         self.setFixedWidth(max(BOX_WIDTH, time_box_width(self)))
 
     def textFromValue(self, value: int) -> str:
-        if self._is_mixed:
+        if self._is_dash_shown:
             return MIXED_TEXT
 
         return timestamp_txt(value, self.maximum(), is_precise=True)

@@ -1093,6 +1093,38 @@ def test_reset_grid_override_marks_playlist_changed():
     assert manager._is_playlist_changed() is True
 
 
+@pytest.mark.parametrize(("is_saved", "is_changed"), [(True, True), (False, False)])
+def test_a_file_left_somewhere_changes_a_playlist_that_keeps_positions(
+    is_saved, is_changed
+):
+    manager, _parent = _make_manager()
+    video = Video(uri="https://example.com/a", file_positions={Path("b.mp4"): 5000})
+    manager._make_playlist = lambda: Playlist(
+        grid_state=GridState(), videos=[video], save_position=is_saved
+    )
+    manager._set_saved_playlist(Path("x.gpls"))
+    assert manager._is_playlist_changed() is False
+
+    video.file_positions = {**video.file_positions, Path("c.mp4"): 7000}
+
+    assert manager._is_playlist_changed() is is_changed
+
+
+def test_a_file_left_somewhere_in_a_snapshot_changes_the_playlist():
+    manager, _parent = _make_manager()
+    video = Video(uri="https://example.com/a")
+    snapshots = {1: Snapshot(grid_state=GridState(), videos=[video])}
+    manager._make_playlist = lambda: Playlist(
+        grid_state=GridState(), videos=[], snapshots=snapshots
+    )
+    manager._set_saved_playlist(Path("x.gpls"))
+    assert manager._is_playlist_changed() is False
+
+    video.file_positions = {Path("b.mp4"): 5000}
+
+    assert manager._is_playlist_changed() is True
+
+
 def test_init_baselines_fresh_session():
     manager, _parent = _make_manager()
 

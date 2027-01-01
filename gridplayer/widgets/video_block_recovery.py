@@ -647,8 +647,7 @@ class RecoveryControl(VideoBlockPart):
         # doesn't
         self._is_skipping = True
         try:
-            if not self._block.ending.step_on(self._block.video_params.end_action):
-                self._block.navigation.next(is_end=True)
+            self._block.ending.go_on()
         finally:
             self._is_skipping = False
 

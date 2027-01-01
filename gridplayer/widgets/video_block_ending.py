@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import QTimer
 
 from gridplayer.params.static import LIST_STEP_END_ACTIONS, VideoEndAction
+from gridplayer.utils.media_lists.folder_navigator import StepBy
 from gridplayer.widgets.video_block_guards import VideoBlockPart
 
 if TYPE_CHECKING:
@@ -133,7 +134,7 @@ class EndingControl(VideoBlockPart):
         else:
             self._block.seek.to_loop_start()
 
-    def step_on(self, end_action: VideoEndAction) -> bool:
+    def step_on(self, end_action: VideoEndAction, by: StepBy = StepBy.END) -> bool:
         """On to another file, or item of the list, if that is what the
         video does at its end; whether it went."""
 
@@ -146,9 +147,23 @@ class EndingControl(VideoBlockPart):
         if step is None:
             return False
 
-        step(is_end=True)
+        step(by=by)
 
         return True
+
+    def go_on(self, by: StepBy = StepBy.END) -> None:
+        """On to another, the way it goes at its end; to the next, where it
+        does something else there."""
+
+        if not self.step_on(self._block.video_params.end_action, by):
+            self._block.navigation.next(by=by)
+
+    @property
+    def is_to_stay(self) -> bool:
+        """Something open about the video, which would go with it: a question,
+        or its bookmarks being edited."""
+
+        return self._block.bookmarker.is_editing or self._block.is_asking
 
     def pause_at_start(self) -> None:
         self._block.seek.to_loop_start()
@@ -173,10 +188,7 @@ class EndingControl(VideoBlockPart):
         if self._block.is_still and end_action == VideoEndAction.LOOP_FILE:
             end_action = VideoEndAction.NEXT_FILE
 
-        if (
-            not (self._block.bookmarker.is_editing or self._block.is_asking)
-            or end_action not in LEAVING_END_ACTIONS
-        ):
+        if not self.is_to_stay or end_action not in LEAVING_END_ACTIONS:
             return False
 
         self.pause_at_start()

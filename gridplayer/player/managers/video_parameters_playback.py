@@ -397,12 +397,7 @@ UNDONE = frozenset(
 )
 # what a slider or a number box sets, one change as it moves
 PLAY_NUMBERS = frozenset(
-    {
-        "rate",
-        "list_fail_wait_sec",
-        "network_retry_times",
-        "auto_reload_timer_min",
-    }
+    {"rate", "list_fail_wait_sec", "network_retry_times", "auto_reload_timer_min"}
 )
 # the moves the others follow where seeks are synced: made once then
 SEEK_MOVES = frozenset(

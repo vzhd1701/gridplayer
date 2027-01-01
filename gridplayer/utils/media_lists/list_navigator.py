@@ -14,7 +14,7 @@ from gridplayer.models.media_list import ListItem, MediaList, file_key
 from gridplayer.models.video import Video
 from gridplayer.params.static import ListEndAction
 from gridplayer.playlist_settings import PlaylistSettings
-from gridplayer.utils.media_lists.folder_navigator import FolderStep
+from gridplayer.utils.media_lists.folder_navigator import FolderStep, StepBy
 from gridplayer.utils.media_lists.next_file import (
     MAX_MISSING_FILES,
     ShuffleBag,
@@ -131,13 +131,14 @@ class ListNavigator:
         video: Callable[[], Video | None],
         media_list: Callable[[], MediaList | None],
         item_key: Callable[[], int | None],
-        switch: Callable[[int | None], None],
+        switch: Callable[[int | None, StepBy], None],
         end_of_list: Callable[[ListEndAction], None],
         open_elsewhere: Callable[[], Iterable],
     ) -> None:
         # the video playing now and the list it plays from, the key of the
         # item it was put in by, and what to do with the place on it of the
-        # item found for it: put that item in its place, None for none
+        # item found for it: put that item in its place, None for none; told
+        # who asked
         self._video = video
         self._media_list = media_list
         self._item_key = item_key
@@ -176,7 +177,7 @@ class ListNavigator:
 
         return place
 
-    def step(self, step: FolderStep, is_end: bool = False) -> None:
+    def step(self, step: FolderStep, by: StepBy = StepBy.VIEWER) -> None:
         media_list = self._media_list()
         video = self._video()
 
@@ -186,17 +187,17 @@ class ListNavigator:
         place = list_place(media_list, video, self._item_key())
 
         if step in {FolderStep.RANDOM, FolderStep.BACK}:
-            self._shuffle_step(step, media_list, place, video, is_end)
+            self._shuffle_step(step, media_list, place, video, by)
             return
 
         index, is_round = list_neighbour(
             media_list, place, 1 if step == FolderStep.NEXT else -1
         )
 
-        if is_end and is_round and self._is_list_over(video):
+        if by is not StepBy.VIEWER and is_round and self._is_list_over(video):
             return
 
-        self._switch(index)
+        self._switch(index, by)
 
     def _shuffle_step(
         self,
@@ -204,7 +205,7 @@ class ListNavigator:
         media_list: MediaList,
         place: ListPlace,
         video: Video,
-        is_end: bool,
+        by: StepBy,
     ) -> None:
         items = media_list.items
         keys = [item.key for item in items]
@@ -217,7 +218,8 @@ class ListNavigator:
             return item is not None and is_item_there(item)
 
         if step == FolderStep.RANDOM:
-            if is_end and self._shuffle_bag.is_round_over and self._is_list_over(video):
+            is_over = by is not StepBy.VIEWER and self._shuffle_bag.is_round_over
+            if is_over and self._is_list_over(video):
                 return
 
             key = self._shuffle_bag.next(
@@ -227,7 +229,7 @@ class ListNavigator:
             # with none played before, the one playing starts over
             key = self._shuffle_bag.previous(exists=exists) or current
 
-        self._switch(media_list.index_of_key(key))
+        self._switch(media_list.index_of_key(key), by)
 
     def _is_list_over(self, video: Video) -> bool:
         """Whether the list being played through ends it, rather than
