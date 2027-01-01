@@ -59,6 +59,13 @@ QT_PLATFORM: str | None = None
 # picked from the settings, not given: changing them can call for another
 IS_QT_PLATFORM_PICKED: bool = False
 
+# Started by another player's New Window (--new-instance): a window of its
+# own, empty, with no single instance handoff, tray icon or background checks
+IS_NEW_INSTANCE: bool = False
+# The display New Window asked this one to open on (--on-display), as
+# utils/system/displays.screen_selector writes it
+ON_DISPLAY: str | None = None
+
 PYINSTALLER_LIB_ROOT = (
     # PyInstaller's own, there only in an app it made
     Path(sys._MEIPASS)  # ty: ignore[missing-attribute]

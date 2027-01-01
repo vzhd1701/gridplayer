@@ -19,6 +19,16 @@ PROGRAM_ACTIONS = MappingProxyType(
             "icon": "minimize",
             "func": "window_state.minimize",
         },
+        "program.new_window": {
+            "title": later.translate("Actions", "New Window"),
+            "key": "Ctrl+N",
+            "func": "window_state.new_window",
+        },
+        "program.move_to_display": {
+            "title": later.translate("Actions", "Move to Display"),
+            "show_if": "window_state.has_multiple_displays",
+            "menu_generator": "window_state.displays_menu",
+        },
         "program.settings": {
             "title": later.translate("Actions", "Settings"),
             "key": "F6",

@@ -26,11 +26,16 @@ calls  video_driver  video_blocks
 
 ```text
 does   window_state.minimize                actions: func 1
+does   window_state.move_to_display         menus: window_state
+does   window_state.new_window              actions: func 1
 does   window_state.quit                    actions: func 1
 does   window_state.toggle_fullscreen       actions: func 1
 does   window_state.toggle_pause_minimized  actions: func 1
+asks   window_state.has_multiple_displays   actions: show_if 1
 asks   window_state.is_fullscreen           actions: check_if 1
+asks   window_state.is_on_display           menus: window_state
 asks   window_state.is_pause_minimized      actions: check_if 1
+menus  window_state.displays_menu           actions: menu_generator 1
 calls  activate_window                      add_videos, drag_n_drop, media_session, tray
 calls  cmd_quit                             tray
 calls  is_window_away                       tray

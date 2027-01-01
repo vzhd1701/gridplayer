@@ -24,6 +24,7 @@ from gridplayer.models.playlist import (
     UnsupportedPlaylistVersion,
 )
 from gridplayer.models.video import Video
+from gridplayer.params import env
 from gridplayer.params.static import (
     AudioChannelMode,
     GridMode,
@@ -2033,6 +2034,29 @@ class TestLastPlaylist:
 
         assert loaded == [last_playlist]
         assert manager.saved_playlist_path() == last_playlist
+
+    def test_a_new_window_does_not_overwrite_it(
+        self, manager, settings, tmp_path, monkeypatch
+    ):
+        monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+        settings.set("last_playlist", "before.gpls")
+        manager._saved_playlist_path = tmp_path / "other.gpls"
+
+        manager.remember_last_playlist()
+
+        assert settings.get("last_playlist") == "before.gpls"
+        settings.sync.assert_not_called()
+
+    def test_a_new_window_starts_empty(
+        self, manager, settings, last_playlist, monkeypatch
+    ):
+        monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+        changed = _closed_or_loaded(manager)
+
+        manager.restore_last_playlist()
+
+        assert changed == []
+        assert settings.get("last_playlist") == str(last_playlist)
 
 
 class TestOverlaySettingsFromBefore:

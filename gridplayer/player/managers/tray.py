@@ -63,7 +63,7 @@ class TrayManager(ManagerBase):
         self.apply_settings()
 
     def apply_settings(self) -> None:
-        is_wanted = Settings().get("player/tray_icon")
+        is_wanted = Settings().get("player/tray_icon") and not env.IS_NEW_INSTANCE
 
         if is_wanted and self._icon is None:
             self._create()

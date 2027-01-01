@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from gridplayer.dialogs.update_notice import show_update
+from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.errors.network_errors import log_failure
@@ -31,6 +32,9 @@ class UpdateCheckManager(ManagerBase):
         self._off_thread.done.connect(self._checked)
 
     def check_if_due(self) -> None:
+        if env.IS_NEW_INSTANCE:
+            return
+
         settings = Settings()
 
         if not settings.get("player/update_check"):

@@ -2,6 +2,7 @@ from typing import Any
 
 from PyQt6.QtCore import QTimer, pyqtSignal
 
+from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.settings import Settings
 from gridplayer.utils.qt import qt_connect
@@ -32,7 +33,7 @@ class InstanceListenerManager(ManagerBase):
         )
 
     def start(self) -> None:
-        if not Settings().get("player/one_instance"):
+        if env.IS_NEW_INSTANCE or not Settings().get("player/one_instance"):
             return
 
         QTimer.singleShot(0, self._instance_listener.start)

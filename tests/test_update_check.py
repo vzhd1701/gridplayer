@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from gridplayer.dialogs import settings as settings_dialog
+from gridplayer.params import env
 from gridplayer.params.static import UpdateInterval
 from gridplayer.player.managers import update_check as manager_module
 from gridplayer.player.managers.update_check import UpdateCheckManager
@@ -263,6 +264,16 @@ class TestManager:
 
         assert [str(r.version) for r in manager.shown] == ["9.0.0"]
         assert settings.get("player/update_last_check") > 0
+
+    def test_a_new_window_never_checks(self, settings, manager, monkeypatch):
+        monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+        _found(monkeypatch, manager_module, _release("9.0.0"))
+
+        manager.check_if_due()
+
+        assert manager._off_thread.ran == []
+        assert manager.shown == []
+        assert settings.get("player/update_last_check") == 0
 
     def test_asks_for_dev_builds_if_ticked(self, settings, manager, monkeypatch):
         settings.set("player/update_check_dev", True)

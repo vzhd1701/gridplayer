@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from gridplayer.dialogs import settings as settings_dialog
+from gridplayer.params import env
 from gridplayer.params.static import UpdateInterval, YtdlpChannel
 from gridplayer.player.managers import ytdlp_update as manager_module
 from gridplayer.player.managers.ytdlp_update import YtdlpUpdateManager
@@ -79,6 +80,18 @@ class TestManager:
         manager.check_if_due()
 
         assert store.looked_over == 0
+        assert manager._off_thread.ran == []
+
+    def test_a_new_window_leaves_ytdlp_alone(
+        self, settings, store, manager, monkeypatch
+    ):
+        monkeypatch.setattr(env, "IS_NEW_INSTANCE", True)
+        settings.set("streaming/ytdlp_update", True)
+
+        manager.check_if_due()
+
+        assert store.looked_over == 0
+        assert store.asked == []
         assert manager._off_thread.ran == []
 
     def test_asks_pypi_once_on(self, settings, store, manager):

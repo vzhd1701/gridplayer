@@ -15,6 +15,7 @@ from gridplayer.models.video import (
     default_audio_selection,
     default_subtitle_selection,
 )
+from gridplayer.params import env
 from gridplayer.params.settings_bindings import VIDEO_PARAM_ATTRS
 from gridplayer.params.static import UnsavedChangesMode, WindowState
 from gridplayer.player.managers.base import ManagerBase
@@ -160,6 +161,11 @@ class PlaylistManager(ManagerBase):
         nothing to write what QSettings still has pending.
         """
 
+        # a window of its own, from New Window, leaves the last playlist to
+        # the player that carries it
+        if env.IS_NEW_INSTANCE:
+            return
+
         path = self._saved_playlist_path
 
         if path is None or not Settings().get("player/reopen_last_playlist"):
@@ -177,6 +183,10 @@ class PlaylistManager(ManagerBase):
         clean close: a playlist that brings the player down would otherwise
         bring it down on every start.
         """
+
+        # a window of its own, from New Window, starts empty
+        if env.IS_NEW_INSTANCE:
+            return
 
         if not Settings().get("player/reopen_last_playlist"):
             return

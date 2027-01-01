@@ -2,6 +2,7 @@ from typing import Any
 
 from PyQt6.QtCore import QTimer
 
+from gridplayer.params import env
 from gridplayer.player.managers.base import ManagerBase
 from gridplayer.player.managers.single_mode import video_name
 from gridplayer.settings import Settings
@@ -63,7 +64,9 @@ class MediaSessionManager(ManagerBase):
         self.apply_enabled()
 
     def apply_enabled(self) -> None:
-        is_enabled = Settings().get("player/media_keys_background")
+        is_enabled = (
+            Settings().get("player/media_keys_background") and not env.IS_NEW_INSTANCE
+        )
 
         if is_enabled == (self._session is not None):
             return

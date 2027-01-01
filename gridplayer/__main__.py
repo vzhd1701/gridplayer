@@ -64,6 +64,9 @@ def main() -> None:
 
 
 def exit_if_delegated() -> None:
+    if env.IS_NEW_INSTANCE:
+        return
+
     if Settings().get("player/one_instance") and is_delegated_to_primary(sys.argv):
         sys.exit(0)
 
